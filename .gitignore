@@ -1,0 +1,12 @@
+# live session cookies - never commit
+data/cookies.txt
+data/jar.txt
+data/cache/
+data/config.json
+*.log
+
+# local editor / OS noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

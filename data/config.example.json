@@ -1,0 +1,8 @@
+{
+    "backend": "auto",
+    "python": "python",
+    "impersonate": "chrome",
+    "ffmpeg": "ffmpeg",
+    "proxy": null,
+    "timeout": 40
+}

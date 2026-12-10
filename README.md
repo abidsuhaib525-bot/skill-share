@@ -1,0 +1,115 @@
+# Skillshare Downloader
+
+Paste your Skillshare cookies once, then paste any class link. The server reads the
+class, lists every lesson **with its thumbnail**, and lets you download video,
+quality, and subtitles.
+
+Visitors never need a Skillshare account — the owner's cookies do the work.
+
+## What you get per lesson
+
+| Feature | Source | Needs ffmpeg |
+|---|---|---|
+| Thumbnail + duration in the list | class page `unitsData` | no |
+| Video, best quality (1080p) | `/downloads/default.mp4` | no |
+| Video at 1080 / 720 / 480 / 360 / 240 | HLS renditions | **yes** |
+| Subtitles (.vtt / .srt), every language Skillshare published | HLS subtitle playlists | no |
+
+Course listing, thumbnails and durations cost **one** request. Quality and subtitle
+menus resolve a lesson only when you open them, then cache for 15 minutes.
+
+## Requirements
+
+- PHP 8.1+ with `curl`, `openssl`, `mbstring`, `json`, and `exec()` enabled
+- Python 3.9+ with `curl_cffi` (`pip install curl_cffi`)
+- ffmpeg - optional, only for picking a resolution other than best
+- A Skillshare account with an active plan (playback = download access)
+
+No browser automation. No database.
+
+## Why Python is required
+
+Cloudflare scores the TLS fingerprint before it ever reads a cookie, so plain PHP
+curl gets a "Just a moment" challenge even with a perfect session. `helper/fetch.py`
+uses **curl_cffi** to present a real Chrome fingerprint, which is what makes
+cookies-only mode possible. The app detects it automatically (`backend: "auto"`).
+
+## How it works
+
+1. **Class page** — `GET /en/classes/<slug>/<id>` with the saved cookies. The page
+   carries a `unitsData` blob with every unit and session, including
+   `thumbnails.large`, `videoLength` and `videoLengthSeconds`.
+2. **Lesson media** — `GET /sessions/<sessionId>/stream` returns a signed Cloudflare
+   Stream master playlist. That one file describes everything else:
+   - `#EXT-X-STREAM-INF` lines → one video rendition per resolution
+   - `TYPE=AUDIO` → the audio rendition that pairs with them
+   - `TYPE=SUBTITLES` → one playlist per language, each pointing at a `.vtt`
+3. **Best download** — the signed token also serves
+   `<signed-root>/downloads/default.mp4`: the muxed upload at 1080p. Streamed
+   straight through with Range support, so downloads resume.
+4. **Quality download** — ffmpeg pulls the chosen video rendition and the audio
+   rendition with `-c copy` and writes a fragmented MP4 straight to the client, so
+   the bytes start flowing after a few seconds instead of after the whole file.
+5. **Subtitles** — the `.vtt` is proxied as-is, or converted to `.srt`.
+
+## Cookies
+
+Export from a browser where you are logged into Skillshare. Paste either:
+
+- the **JSON export** (array of `{name, value, domain}` objects),
+- a **Netscape `cookies.txt`** dump, or
+- a raw `Cookie: a=1; b=2` header
+
+Click **Save cookies**. The status pill turns green with your email address.
+Re-save when lessons stop loading.
+
+## Endpoints
+
+| Route | Purpose |
+|---|---|
+| `GET /` | UI |
+| `GET api.php?a=health` | backend, cookie state, logged-in user, ffmpeg present |
+| `POST api.php?a=cookie` | `{"cookies": "<json \| netscape \| header>"}` |
+| `POST api.php?a=class` | `{"url": "<class link>"}` → `{title, cover, lessons[]}` |
+| `GET api.php?a=meta&sid=<id>` | that lesson's qualities + subtitle languages |
+| `GET api.php?a=dl&sid=<id>&q=best\|1080\|720\|480\|360\|240&n=<name>` | video |
+| `GET api.php?a=sub&sid=<id>&lang=<tag>&fmt=vtt\|srt&n=<name>` | subtitles |
+
+## Configuration (`data/config.json`)
+
+```json
+{
+    "backend": "auto",
+    "python": "python",
+    "impersonate": "chrome",
+    "ffmpeg": "ffmpeg",
+    "proxy": null,
+    "timeout": 40
+}
+```
+
+- `backend` — `auto` | `python` | `curl`
+- `impersonate` — `chrome`, `chrome131`, `safari` …
+- `ffmpeg` — absolute path if it is not on `PATH`; leave as-is and the app finds it
+- `proxy` — `http://user:pass@host:port` if the host IP gets flagged
+
+## Failure table
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `Cloudflare ne block kar diya` | curl fingerprint or flagged host IP | ensure Python + `curl_cffi` work; add a residential proxy |
+| `Is lesson ka access nahi` | account has no active plan | log into Skillshare in the browser, confirm the plan |
+| `Lesson list nahi mili` | class page layout changed, or cookies are a guest session | re-export cookies while logged in |
+| `ffmpeg nahi mila` | ffmpeg missing | install it, or set the full path in `config.json` |
+| Status `guest` | cookies saved but no `skillshare_user_` | you exported cookies while logged out |
+| `fetch helper fail` | Python missing or `exec()` disabled | `pip install curl_cffi`, enable `exec` |
+| Quality download shows no size | fragmented MP4 streams without `Content-Length` | expected - the browser shows progress but not total size |
+
+## Deploying
+
+Shared PHP hosting usually disables `exec()` and has no Python, so this needs a
+VPS (any 1 GB instance). Install PHP + Python + `curl_cffi` (+ ffmpeg for quality
+options), drop this folder in, point the web root at it, then open
+`api.php?a=health` and confirm every pill is green.
+
+`data/` must be writable by the web server.
