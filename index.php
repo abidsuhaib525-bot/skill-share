@@ -467,10 +467,62 @@ declare(strict_types=1);
   // A Chromium built without proprietary codecs answers "" to every H.264 probe.
   // Detect that before handing the manifest to hls.js, otherwise it fails with
   // manifestIncompatibleCodecsError and looks like a broken stream.
-  function canPlayMse() {
-    if (!window.MediaSource || !MediaSource.isTypeSupported) return false;
-    return MediaSource.isTypeSupported('video/mp4; codecs="avc1.42E01E,mp4a.40.2"')
-      || MediaSource.isTypeSupported('video/mp4; codecs="avc1.4d401f"');
+  let mseProbe = null;
+
+  /**
+   * Codec capability, tested rather than declared.
+   *
+   * Some Chromium builds answer false to every MediaSource.isTypeSupported() call
+   * while still decoding H.264 perfectly well, which would wrongly send a capable
+   * browser down the progressive path. The only authority is a real MediaSource:
+   * opening one and calling addSourceBuffer() throws NotSupportedError when the
+   * codec genuinely is not there.
+   */
+  function supportsMse() {
+    if (mseProbe) return mseProbe;
+
+    mseProbe = new Promise((resolve) => {
+      if (!window.MediaSource) return resolve(false);
+      if (MediaSource.isTypeSupported && MediaSource.isTypeSupported('video/mp4; codecs="avc1.42E01E,mp4a.40.2"')) {
+        return resolve(true);
+      }
+
+      let ms;
+      try {
+        ms = new MediaSource();
+      } catch (e) {
+        return resolve(false);
+      }
+
+      const url = URL.createObjectURL(ms);
+      const probe = document.createElement('video');
+      let settled = false;
+
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try { URL.revokeObjectURL(url); } catch (e) { /* already gone */ }
+        probe.removeAttribute('src');
+        resolve(ok);
+      };
+
+      const timer = setTimeout(() => done(false), 2500);
+
+      ms.addEventListener('sourceopen', () => {
+        try {
+          ms.addSourceBuffer('video/mp4;codecs="avc1.42E01E"');
+          done(true);
+        } catch (e) {
+          done(false);
+        }
+      });
+
+      probe.src = url;
+      probe.load();
+    });
+
+    return mseProbe;
   }
 
   function canPlayProgressive() {
@@ -511,7 +563,7 @@ declare(strict_types=1);
 
   /* ---- description of what this browser can actually play ---- */
 
-  function attach(data) {
+  function attach(data, adaptive) {
     const v = video();
 
     if (v.canPlayType('application/vnd.apple.mpegurl')) {
@@ -520,7 +572,7 @@ declare(strict_types=1);
       return 'native';
     }
 
-    if (!canPlayMse()) {
+    if (!adaptive) {
       v.src = data.mp4;
       v.play().catch(() => {});
       return canPlayProgressive() ? 'progressive' : 'unsupported';
@@ -834,7 +886,9 @@ declare(strict_types=1);
       if (!d.ok) throw new Error(d.error || 'playback fail');
 
       currentData = d;
-      currentMode = attach(d);
+      const adaptive = await supportsMse();
+      if (seq !== playSeq) return;
+      currentMode = attach(d, adaptive);
       buildGearMenu();
       buildCcMenu();
 
