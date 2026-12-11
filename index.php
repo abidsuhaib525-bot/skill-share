@@ -82,9 +82,20 @@ declare(strict_types=1);
     background: var(--panel2); border: 1px solid var(--line); border-radius: 10px;
     overflow: hidden; display: flex; flex-direction: column;
   }
-  .thumb { position: relative; background: #0b0d11; }
-  .thumb img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; }
+  .thumb { position: relative; background: #0b0d11; cursor: pointer; }
+  .thumb img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; transition: opacity .15s; }
   .thumb .noimg { width: 100%; aspect-ratio: 16/9; display: grid; place-items: center; color: #333c49; font-size: 22px; }
+  .thumb:hover img { opacity: .72; }
+  .thumb .play {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    opacity: 0; transition: opacity .15s; pointer-events: none;
+  }
+  .thumb:hover .play { opacity: 1; }
+  .thumb .play span {
+    width: 46px; height: 46px; border-radius: 50%;
+    background: rgba(0,0,0,.62); border: 1.5px solid rgba(255,255,255,.75);
+    display: grid; place-items: center; color: #fff; font-size: 16px; padding-left: 3px;
+  }
   .badge {
     position: absolute; font-size: 11px; font-weight: 600; line-height: 1;
     padding: 4px 7px; border-radius: 5px; background: rgba(0,0,0,.72); color: #dfe6ef;
@@ -99,6 +110,7 @@ declare(strict_types=1);
   .lctr { display: flex; gap: 7px; margin-top: auto; }
   .lctr select { flex: 1; min-width: 0; }
   .lctr a.btn { padding: 9px 14px; font-size: 13px; white-space: nowrap; }
+  .lctr button.play-btn { padding: 9px 13px; font-size: 13px; }
   .cc {
     background: #222933; color: var(--dim); border: 0; border-radius: 8px;
     padding: 9px 11px; font-size: 12px; font-weight: 700; cursor: pointer; letter-spacing: .4px;
@@ -113,12 +125,40 @@ declare(strict_types=1);
   .subs a:hover { background: #263143; }
   .subs select { padding: 3px 6px; font-size: 11px; border-radius: 5px; }
   .note { font-size: 11.5px; color: var(--warn); }
+
+  /* player */
+  .modal {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(6,8,11,.9); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .player {
+    width: min(1100px, 100%); background: var(--panel);
+    border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+    box-shadow: 0 24px 80px rgba(0,0,0,.6);
+  }
+  .phead {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; border-bottom: 1px solid var(--line);
+  }
+  .phead .t { flex: 1; min-width: 0; font-size: 14px; font-weight: 600;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pclose {
+    background: #222933; color: var(--dim); border: 0; border-radius: 8px;
+    width: 32px; height: 32px; font-size: 15px; line-height: 1; cursor: pointer; padding: 0;
+  }
+  .pclose:hover { color: var(--text); background: #2b3340; }
+  .player video { display: block; width: 100%; aspect-ratio: 16/9; background: #000; outline: none; }
+  .pfoot { display: flex; gap: 10px; align-items: center; padding: 11px 16px; flex-wrap: wrap; }
+  .pfoot a.btn { padding: 8px 14px; font-size: 13px; }
+  .pfoot .pmsg { font-size: 12.5px; color: var(--dim); flex: 1; min-width: 140px; }
+  .pfoot select { padding: 7px 9px; font-size: 12.5px; border-radius: 7px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Skillshare Downloader</h1>
-  <p class="sub">Class link paste karein — thumbnails, quality options aur subtitles ke saath har lesson download ho jayega.</p>
+  <p class="sub">Class link paste karein — lessons browser mein dekh bhi sakte hain, download bhi.</p>
 
   <div class="card">
     <h2>Status</h2>
@@ -166,18 +206,38 @@ declare(strict_types=1);
   </div>
 </div>
 
+<div class="modal hidden" id="modal">
+  <div class="player">
+    <div class="phead">
+      <span class="t" id="ptitle"></span>
+      <button class="pclose" id="pclose" type="button" title="Close (Esc)">✕</button>
+    </div>
+    <video id="pvideo" controls playsinline preload="metadata"></video>
+    <div class="pfoot">
+      <select id="pq" title="playback quality"><option value="auto">Auto</option></select>
+      <a class="btn" id="pdl" href="#">Download</a>
+      <span class="pmsg" id="pmsg"></span>
+    </div>
+  </div>
+</div>
+
 <script>
 (() => {
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   let lessons = [];
+  let title = '';
   let hasFfmpeg = false;
   const metaCache = new Map();
 
+  let hls = null;
+  let hlsLoader = null;
+  let playSeq = 0;
+
   const setMsg = (el, text, kind = '') => {
     el.textContent = text;
-    el.className = 'msg' + (kind ? ' ' + kind : '');
+    el.className = (el.className.includes(' pmsg') ? 'pmsg' : 'msg') + (kind ? ' ' + kind : '');
   };
 
   async function health() {
@@ -255,26 +315,217 @@ declare(strict_types=1);
     return p;
   }
 
-  // quality options are identical for every lesson in a class, so one call fills the class selector
   async function primeQualities() {
     if (!lessons.length || !hasFfmpeg) return;
     try {
       const d = await meta(lessons[0].id);
-      const gq = $('#gq');
-      gq.innerHTML = '<option value="best">Best quality (fast)</option>' +
+      $('#gq').innerHTML = '<option value="best">Best quality (fast)</option>' +
         d.qualities.map((q) => `<option value="${q.height}">${esc(q.label)}</option>`).join('');
     } catch (e) { /* selector stays on best */ }
   }
 
-  function downloadUrl(l, quality) {
-    return 'api.php?a=dl&sid=' + encodeURIComponent(l.id) +
-      '&q=' + encodeURIComponent(quality) + '&n=' + encodeURIComponent(l.title);
+  const downloadUrl = (l, q) => 'api.php?a=dl&sid=' + encodeURIComponent(l.id) +
+    '&q=' + encodeURIComponent(q) + '&n=' + encodeURIComponent(l.title);
+
+  const subUrl = (l, lang, fmt) => 'api.php?a=sub&sid=' + encodeURIComponent(l.id) +
+    '&lang=' + encodeURIComponent(lang) + '&fmt=' + fmt + '&n=' + encodeURIComponent(l.title);
+
+  /* ---------------- player ---------------- */
+
+  // A Chromium built without proprietary codecs answers "" to every H.264 probe.
+  // Detect that before handing the manifest to hls.js, otherwise it fails with
+  // manifestIncompatibleCodecsError and looks like a broken stream.
+  function canPlayMse() {
+    if (!window.MediaSource || !MediaSource.isTypeSupported) return false;
+    return MediaSource.isTypeSupported('video/mp4; codecs="avc1.42E01E,mp4a.40.2"')
+      || MediaSource.isTypeSupported('video/mp4; codecs="avc1.4d401f"');
   }
 
-  function subUrl(l, lang, fmt) {
-    return 'api.php?a=sub&sid=' + encodeURIComponent(l.id) +
-      '&lang=' + encodeURIComponent(lang) + '&fmt=' + fmt + '&n=' + encodeURIComponent(l.title);
+  function canPlayProgressive() {
+    return document.createElement('video')
+      .canPlayType('video/mp4; codecs="avc1.42E01E"') !== '';
   }
+
+  function loadHls() {
+    if (window.Hls) return Promise.resolve();
+    if (hlsLoader) return hlsLoader;
+    hlsLoader = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.append(s);
+    });
+    return hlsLoader;
+  }
+
+  function killHls() {
+    if (hls) { hls.destroy(); hls = null; }
+  }
+
+  function qualityOptions(levels) {
+    const seen = new Set();
+    return levels
+      .filter((l) => l.height && !seen.has(l.height) && seen.add(l.height))
+      .sort((a, b) => b.height - a.height);
+  }
+
+  function fillQualityMenu(levels) {
+    const sel = $('#pq');
+    const opts = qualityOptions(levels);
+    sel.innerHTML = '<option value="auto">Auto</option>' +
+      opts.map((l) => '<option value="' + l.height + '">' + l.height + 'p</option>').join('');
+    sel.disabled = opts.length < 2;
+  }
+
+  function playProgressive(video, data, note) {
+    killHls();
+    $('#pq').innerHTML = '<option value="auto">Best</option>';
+    $('#pq').disabled = true;
+    video.src = data.mp4;
+    video.play().catch(() => {});
+    $('#pmsg').textContent = note;
+  }
+
+  function attach(video, data) {
+    if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      $('#pq').innerHTML = '<option value="auto">Auto</option>';
+      $('#pq').disabled = true;
+      video.src = data.hls;
+      video.play().catch(() => {});
+      return 'native';
+    }
+
+    if (!canPlayMse()) {
+      // no H.264 decoder in this browser: an adaptive stream can never attach,
+      // so go straight to the progressive file instead of erroring out
+      playProgressive(video, data,
+        canPlayProgressive() ? 'best quality (is browser mein adaptive stream support nahi)'
+                             : 'is browser mein H.264 codec nahi hai — Chrome ya Edge khol lein');
+      return 'progressive';
+    }
+
+    loadHls().then(() => {
+      if (!window.Hls || !window.Hls.isSupported()) {
+        playProgressive(video, data, 'best quality chal raha hai');
+        return;
+      }
+
+      killHls();
+      hls = new window.Hls({
+        maxBufferLength: 30,
+        enableWorker: true,
+        capLevelToPlayerSize: false,
+        startLevel: -1,
+        abrEwmaDefaultEstimate: 2_500_000,
+      });
+
+      hls.loadSource(data.hls);
+      hls.attachMedia(video);
+
+      hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+        fillQualityMenu(hls.levels);
+        video.play().catch(() => {});
+      });
+
+      hls.on(window.Hls.Events.LEVEL_SWITCHED, (e, d) => {
+        const lvl = hls.levels[d.level];
+        if (lvl && $('#pq').value === 'auto') {
+          $('#pmsg').textContent = 'auto · ab ' + lvl.height + 'p';
+        }
+      });
+
+      hls.on(window.Hls.Events.ERROR, (e, err) => {
+        if (!err.fatal) return;
+        if (err.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+          hls.recoverMediaError();
+          return;
+        }
+        if (err.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
+          hls.startLoad();
+          return;
+        }
+        playProgressive(video, data, 'best quality chal raha hai');
+      });
+    }).catch(() => playProgressive(video, data, 'best quality chal raha hai'));
+
+    return 'hls';
+  }
+
+  async function openPlayer(lesson) {
+    const seq = ++playSeq;
+    const video = $('#pvideo');
+
+    $('#ptitle').textContent = lesson.title;
+    $('#pdl').href = downloadUrl(lesson, 'best');
+    $('#pmsg').className = 'pmsg';
+    $('#pmsg').textContent = 'stream load ho raha hai…';
+    $('#pq').disabled = true;
+    $('#modal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    $('#pvideo').onerror = null;
+
+    video.poster = lesson.thumb || '';
+    killHls();
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+
+    try {
+      const d = await fetch('api.php?a=play&sid=' + encodeURIComponent(lesson.id)).then((r) => r.json());
+      if (seq !== playSeq) return;
+      if (!d.ok) throw new Error(d.error || 'playback fail');
+
+      const mode = attach(video, d);
+
+      // download follows the quality chosen in the player
+      $('#pq').onchange = () => {
+        const v = $('#pq').value;
+        $('#pdl').href = downloadUrl(lesson, v === 'auto' ? 'best' : v);
+        if (!hls) return;
+        if (v === 'auto') {
+          hls.currentLevel = -1;
+          hls.nextLevel = -1;
+          return;
+        }
+        const level = hls.levels.findIndex((l) => String(l.height) === v);
+        if (level >= 0) hls.currentLevel = level;
+      };
+
+      if (mode === 'hls' || mode === 'native') {
+        const count = (d.qualities || []).length;
+        if (count) $('#pmsg').textContent = 'auto quality · ' + d.qualities.map((q) => q.label).join(' / ');
+      } else {
+        video.onerror = () => {
+          $('#pmsg').className = 'pmsg bad';
+          $('#pmsg').textContent = 'is browser mein video codec nahi hai — Download se file le lein, ya Chrome / Edge mein kholein';
+        };
+      }
+    } catch (err) {
+      if (seq !== playSeq) return;
+      $('#pmsg').className = 'pmsg bad';
+      $('#pmsg').textContent = err.message || 'playback fail';
+    }
+  }
+
+  function closePlayer() {
+    playSeq++;
+    killHls();
+    const video = $('#pvideo');
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    $('#modal').classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  $('#pclose').onclick = closePlayer;
+  $('#modal').addEventListener('click', (e) => { if (e.target === $('#modal')) closePlayer(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('#modal').classList.contains('hidden')) closePlayer();
+  });
+
+  /* ---------------- lesson cards ---------------- */
 
   function card(l, i) {
     const el = document.createElement('article');
@@ -285,8 +536,9 @@ declare(strict_types=1);
       : `<div class="noimg">▤</div>`;
 
     el.innerHTML = `
-      <div class="thumb">
+      <div class="thumb" title="Play">
         ${thumb}
+        <span class="play"><span>▶</span></span>
         <span class="badge rank">${i + 1}</span>
         ${l.duration ? `<span class="badge dur">${esc(l.duration)}</span>` : ''}
       </div>
@@ -295,6 +547,7 @@ declare(strict_types=1);
         <div class="lctr">
           <select class="q"><option value="best">Best</option></select>
           <button class="cc" type="button" title="subtitles">CC</button>
+          <button class="play-btn" type="button">Play</button>
           <a class="btn" href="${downloadUrl(l, 'best')}" download>Download</a>
         </div>
         <div class="subs hidden"></div>
@@ -305,7 +558,9 @@ declare(strict_types=1);
     const cc = el.querySelector('.cc');
     const subs = el.querySelector('.subs');
 
-    // per-card quality mirrors the class selector until the user overrides it
+    el.querySelector('.thumb').onclick = () => openPlayer(l);
+    el.querySelector('.play-btn').onclick = () => openPlayer(l);
+
     const fillQualities = async () => {
       if (!hasFfmpeg || qSel.dataset.filled) return;
       qSel.dataset.filled = '1';
@@ -369,29 +624,23 @@ declare(strict_types=1);
     const total = lessons.reduce((s, l) => s + (l.seconds || 0), 0);
     const h = Math.floor(total / 3600);
     const m = Math.round((total % 3600) / 60);
-    const unitCount = new Set(lessons.map((l) => l.unit).filter(Boolean)).size;
 
     $('#classMeta').textContent = lessons.length + ' lessons'
-      + (unitCount > 1 ? ' · ' + unitCount + ' units' : '')
       + (total ? ' · ' + (h ? h + 'h ' : '') + m + 'm total' : '');
 
     $('#result').classList.remove('hidden');
 
-    // global quality drives every card that has not been overridden
     $('#gq').onchange = () => {
       const v = $('#gq').value;
       document.querySelectorAll('#lessons .lesson').forEach((el) => {
         el.querySelector('.q').value = v;
-        const a = el.querySelector('a.btn');
         const idx = [...el.parentNode.children].indexOf(el);
-        a.href = downloadUrl(lessons[idx], v);
+        el.querySelector('a.btn').href = downloadUrl(lessons[idx], v);
       });
     };
 
     primeQualities();
   }
-
-  let title = '';
 
   $('#fetch').onclick = async () => {
     const url = $('#url').value.trim();
@@ -439,7 +688,6 @@ declare(strict_types=1);
     }
   };
 
-  // sequential, not parallel: a burst of 27 tabs gets throttled by every browser
   $('#all').onclick = async () => {
     if (!lessons.length) return;
     $('#all').disabled = true;
@@ -456,8 +704,7 @@ declare(strict_types=1);
       a.click();
       a.remove();
 
-      const wait = q === 'best' ? 1500 : 6000;
-      await new Promise((r) => setTimeout(r, wait));
+      await new Promise((r) => setTimeout(r, q === 'best' ? 1500 : 6000));
     }
 
     setMsg($('#allMsg'), 'sab ' + lessons.length + ' lessons queue ho gaye', 'ok');

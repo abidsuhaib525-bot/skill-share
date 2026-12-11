@@ -15,6 +15,10 @@ Visitors never need a Skillshare account — the owner's cookies do the work.
 | Video at 1080 / 720 / 480 / 360 / 240 | HLS renditions | **yes** |
 | Subtitles (.vtt / .srt), every language Skillshare published | HLS subtitle playlists | no |
 
+Every lesson also **plays in the page** before you download it: click a thumbnail
+and it streams from the CDN with adaptive quality (hls.js), a quality picker, and a
+Download button that follows the quality you picked.
+
 Course listing, thumbnails and durations cost **one** request. Quality and subtitle
 menus resolve a lesson only when you open them, then cache for 15 minutes.
 
@@ -51,6 +55,10 @@ cookies-only mode possible. The app detects it automatically (`backend: "auto"`)
    rendition with `-c copy` and writes a fragmented MP4 straight to the client, so
    the bytes start flowing after a few seconds instead of after the whole file.
 5. **Subtitles** — the `.vtt` is proxied as-is, or converted to `.srt`.
+6. **Playback** — `api.php?a=play` hands the browser the signed master playlist.
+   The signed URLs are public and send `Access-Control-Allow-Origin: *`, so the
+   browser streams straight from Cloudflare: no server bandwidth, instant seeking,
+   adaptive quality. Nothing is re-encrypted or proxied.
 
 ## Cookies
 
@@ -71,6 +79,7 @@ Re-save when lessons stop loading.
 | `GET api.php?a=health` | backend, cookie state, logged-in user, ffmpeg present |
 | `POST api.php?a=cookie` | `{"cookies": "<json \| netscape \| header>"}` |
 | `POST api.php?a=class` | `{"url": "<class link>"}` → `{title, cover, lessons[]}` |
+| `GET api.php?a=play&sid=<id>` | signed HLS + MP4 URL, qualities, subtitle languages |
 | `GET api.php?a=meta&sid=<id>` | that lesson's qualities + subtitle languages |
 | `GET api.php?a=dl&sid=<id>&q=best\|1080\|720\|480\|360\|240&n=<name>` | video |
 | `GET api.php?a=sub&sid=<id>&lang=<tag>&fmt=vtt\|srt&n=<name>` | subtitles |
@@ -101,6 +110,8 @@ Re-save when lessons stop loading.
 | `Is lesson ka access nahi` | account has no active plan | log into Skillshare in the browser, confirm the plan |
 | `Lesson list nahi mili` | class page layout changed, or cookies are a guest session | re-export cookies while logged in |
 | `ffmpeg nahi mila` | ffmpeg missing | install it, or set the full path in `config.json` |
+| Player: "is browser mein video codec nahi hai" | that Chromium build ships without H.264 | open the app in Chrome, Edge, Firefox or Safari |
+| Player goes straight to progressive | browser has no MSE/H.264 for hls.js | expected fallback — it plays the 1080p file instead of failing |
 | Status `guest` | cookies saved but no `skillshare_user_` | you exported cookies while logged out |
 | `fetch helper fail` | Python missing or `exec()` disabled | `pip install curl_cffi`, enable `exec` |
 | Quality download shows no size | fragmented MP4 streams without `Content-Length` | expected - the browser shows progress but not total size |

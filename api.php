@@ -111,6 +111,31 @@ try {
                 ),
             ]);
 
+        case 'play':
+            $sid = (int)($_GET['sid'] ?? 0);
+            if ($sid <= 0) {
+                fail('lesson id missing');
+            }
+
+            $playback = Store::remember('stream:' . $sid, 900, fn() => $resolver->playback($sid));
+
+            // the signed Cloudflare URLs are public and CORS-open, so the browser
+            // plays straight from the CDN: no server bandwidth, instant seeking,
+            // adaptive quality. The token expires in about an hour.
+            json_out([
+                'ok'        => true,
+                'hls'       => $playback['hls'],
+                'mp4'       => $playback['mp4'],
+                'qualities' => array_map(
+                    static fn(array $q): array => ['height' => $q['height'], 'label' => $q['label']],
+                    $playback['qualities']
+                ),
+                'subtitles' => array_map(
+                    static fn(array $s): array => ['lang' => $s['lang'], 'name' => $s['name']],
+                    $playback['subtitles']
+                ),
+            ]);
+
         case 'sub':
             $sid = (int)($_GET['sid'] ?? 0);
             $lang = (string)($_GET['lang'] ?? '');
