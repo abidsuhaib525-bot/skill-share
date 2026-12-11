@@ -35,6 +35,25 @@ control overlay.
 Quality chosen in the player also applies to the **Download** button, so a viewer
 on a slow connection can watch at 240p and keep the file small.
 
+#### How the quality switch actually works
+
+Left to itself, hls.js treats a manual level pick as a suggestion: adaptive
+selection takes the level back on the next fragment and the picture silently
+climbs back up. So a pick does not "hint" at hls.js — the player fetches the
+signed master playlist, keeps **only the chosen rendition**, and hands hls.js a
+one-rendition playlist. With a single level in the manifest there is nothing for
+ABR to switch to. Audio and subtitle groups are copied across, so sound and
+captions survive the switch.
+
+| Picked | Result |
+|---|---|
+| Auto | the full master playlist again, ABR chooses per network |
+| 1080/720/480/360/240 | pinned single-rendition playlist, badge shows the live height |
+| a rendition the browser refuses | falls back to the server-side remux of that exact quality |
+
+The pick is sticky: it survives auto-advance to the next lesson, and the Download
+button follows it. Choosing a new class resets to Auto.
+
 Course listing, thumbnails and durations cost **one** request. Quality and subtitle
 menus resolve a lesson only when you open them, then cache for 15 minutes.
 

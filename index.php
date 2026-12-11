@@ -197,6 +197,12 @@ declare(strict_types=1);
   .pbtn:hover { background: rgba(255,255,255,.13); color: #fff; }
   .pbtn:disabled { opacity: .35; cursor: default; background: none; }
   .pbtn svg { width: 21px; height: 21px; fill: currentColor; }
+  .pqual {
+    font-size: 11px; font-weight: 700; letter-spacing: .3px;
+    color: #9fb0c6; background: rgba(255,255,255,.1); border-radius: 4px;
+    padding: 3px 6px; margin: 0 4px; white-space: nowrap;
+  }
+  .pqual.lock { color: #6ddf95; background: rgba(59,165,93,.16); }
   .ptime {
     font-size: 12.5px; color: #c3ccda; font-variant-numeric: tabular-nums;
     margin: 0 6px; white-space: nowrap;
@@ -320,6 +326,7 @@ declare(strict_types=1);
           </div>
           <span class="ptime" id="ptime">0:00 / 0:00</span>
           <span class="pspacer"></span>
+          <span class="pqual" id="pqual"></span>
           <button class="pbtn" id="pnext" type="button" title="Next lesson">&#9197;</button>
           <button class="pbtn" id="pcc" type="button" title="Subtitles (c)">CC</button>
           <button class="pbtn" id="pgear" type="button" title="Settings"></button>
@@ -529,16 +536,37 @@ declare(strict_types=1);
     return document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E"') !== '';
   }
 
-  function loadHls() {
-    if (window.Hls) return Promise.resolve();
-    if (hlsLoader) return hlsLoader;
-    hlsLoader = new Promise((resolve, reject) => {
+  const HLS_SOURCES = [
+    'assets/hls.min.js',                                        // vendored: no CDN, no blocked host
+    'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js',    // last resort
+  ];
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
+      s.src = src;
+      s.async = true;
       s.onload = resolve;
-      s.onerror = reject;
+      s.onerror = () => reject(new Error('load failed: ' + src));
       document.head.append(s);
     });
+  }
+
+  function loadHls() {
+    if (window.Hls) return Promise.resolve(window.Hls);
+    if (hlsLoader) return hlsLoader;
+
+    hlsLoader = HLS_SOURCES.reduce(
+      (chain, src) => chain.catch(() => loadScript(src).then(() => {
+        if (!window.Hls) throw new Error('hls.js missing after ' + src);
+        return window.Hls;
+      })),
+      Promise.reject(new Error('start'))
+    );
+
+    // a failed chain must not poison later attempts
+    hlsLoader.catch(() => { hlsLoader = null; });
+
     return hlsLoader;
   }
 
@@ -566,62 +594,25 @@ declare(strict_types=1);
   function attach(data, adaptive) {
     const v = video();
 
+    currentMode = 'progressive';
+
     if (v.canPlayType('application/vnd.apple.mpegurl')) {
       v.src = data.hls;
       v.play().catch(() => {});
+      currentMode = 'native';
+      setBadge('SRC', false);
       return 'native';
     }
 
     if (!adaptive) {
       v.src = data.mp4;
       v.play().catch(() => {});
+      setBadge('SRC', false);
       return canPlayProgressive() ? 'progressive' : 'unsupported';
     }
 
-    loadHls().then(() => {
-      if (!window.Hls || !window.Hls.isSupported()) {
-        v.src = data.mp4;
-        v.play().catch(() => {});
-        return;
-      }
-
-      killHls();
-      hls = new window.Hls({
-        maxBufferLength: 30,
-        enableWorker: true,
-        startLevel: -1,
-        abrEwmaDefaultEstimate: 2_500_000,
-      });
-
-      hls.loadSource(data.hls);
-      hls.attachMedia(v);
-
-      hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
-        v.play().catch(() => {});
-        buildGearMenu();
-      });
-
-      hls.on(window.Hls.Events.LEVEL_SWITCHED, (e, d) => {
-        const lvl = hls.levels[d.level];
-        if (lvl && !qualityLock) pmsg('auto · ' + lvl.height + 'p');
-      });
-
-      hls.on(window.Hls.Events.ERROR, (e, err) => {
-        if (!err.fatal) return;
-        if (err.type === window.Hls.ErrorTypes.MEDIA_ERROR) { hls.recoverMediaError(); return; }
-        if (err.type === window.Hls.ErrorTypes.NETWORK_ERROR) { hls.startLoad(); return; }
-        v.src = data.mp4;
-        v.play().catch(() => {});
-        currentMode = 'progressive';
-        buildGearMenu();
-        pmsg('best quality', false);
-      });
-    }).catch(() => {
-      v.src = data.mp4;
-      v.play().catch(() => {});
-    });
-
-    return 'hls';
+    currentMode = 'hls';
+    return startHls(data.hls, 0);
   }
 
   /* ---- menus ---- */
@@ -719,26 +710,185 @@ declare(strict_types=1);
       };
     });
   }
-  function setQuality(q) {
-    qualityLock = q === 'auto' ? null : q;
-    if (hls) {
-      if (q === 'auto') {
-        hls.currentLevel = -1;
-        hls.nextLevel = -1;
-      } else {
-        const idx = hls.levels.findIndex((l) => String(l.height) === q);
-        if (idx >= 0) {
-          hls.currentLevel = idx;
-        } else {
-          pmsg(q + 'p is browser mein nahi chal raha — Download par 720p lagegi', true);
+  /**
+   * Non-adaptive fallback: point the element at the server-side remux of one
+   * rendition and keep the position. Used when there is no MSE at all, and as
+   * the last resort when a pinned manifest cannot be built.
+   */
+  function swapProgressive(q) {
+    const v = video();
+    const at = v.currentTime || 0;
+    const wasPlaying = !v.paused;
+
+    const src = (q === 'auto' || q === 'best')
+      ? currentData.mp4
+      : downloadUrl(currentLesson, q) + '&stream=1';
+
+    pmsg('quality load ho rahi hai…');
+
+    v.addEventListener('loadedmetadata', () => {
+      try { if (at) v.currentTime = Math.min(at, v.duration || at); } catch (e) { /* seek rejected */ }
+      if (wasPlaying) v.play().catch(() => {});
+    }, { once: true });
+
+    v.src = src;
+    v.load();
+  }
+
+  function setBadge(text, locked) {
+    const el = $('#pqual');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'pqual' + (locked ? ' lock' : '');
+  }
+
+  let masterText = null;
+
+  async function getMaster() {
+    if (masterText) return masterText;
+    const r = await fetch(currentData.hls, { mode: 'cors' });
+    if (!r.ok) throw new Error('manifest ' + r.status);
+    masterText = await r.text();
+    return masterText;
+  }
+
+  // EXT-X-MEDIA URIs are relative to the master, and a blob: manifest has no
+  // base URL to resolve against, so they are pinned to absolute here.
+  function absoluteMediaLine(line) {
+    return line.replace(/URI="([^"]+)"/, (m, uri) => 'URI="' + new URL(uri, currentData.hls).href + '"');
+  }
+
+  /**
+   * A master playlist carrying exactly one rendition.
+   *
+   * Leaving every rendition in and asking hls.js to hold one is not reliable:
+   * adaptive selection takes the level back on the next fragment. Advertising a
+   * single rendition removes ABR from the picture entirely — whatever the user
+   * picked is what the player can fetch. Audio and subtitle groups are kept so
+   * the stream stays complete.
+   */
+  async function pinnedManifest(height) {
+    const text = await getMaster();
+    const lines = text.split(/\r?\n/);
+    const media = [];
+    const variants = [];
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+
+      if (line.startsWith('#EXT-X-MEDIA:')) {
+        media.push(absoluteMediaLine(line));
+        continue;
+      }
+
+      if (line.startsWith('#EXT-X-STREAM-INF:')) {
+        const uri = (lines[i + 1] || '').trim();
+        const res = /RESOLUTION=(\d+)x(\d+)/.exec(line);
+        if (uri && res) {
+          variants.push({ line, uri: new URL(uri, currentData.hls).href, height: parseInt(res[2], 10) });
         }
+        i++;
       }
     }
+
+    const pick = variants.find((v) => String(v.height) === String(height));
+    if (!pick) return null;
+
+    return [
+      '#EXTM3U',
+      '#EXT-X-VERSION:6',
+      '#EXT-X-INDEPENDENT-SEGMENTS',
+      ...media,
+      pick.line,
+      pick.uri,
+      '',
+    ].join('\n');
+  }
+
+  function startHls(source, at = 0) {
+    if (!window.Hls) throw new Error('hls.js load nahi hua');
+
+    const v = video();
+    killHls();
+
+    hls = new window.Hls({
+      maxBufferLength: 30,
+      enableWorker: true,
+      startLevel: 0,
+      abrEwmaDefaultEstimate: 2_500_000,
+    });
+
+    window.__hls = hls;   // read-only diagnostic hook
+
+    hls.loadSource(source);
+    hls.attachMedia(v);
+
+    hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+      buildGearMenu();
+      if (at > 0) {
+        try { v.currentTime = Math.min(at, v.duration || at); } catch (e) { /* seek rejected */ }
+      }
+      v.play().catch(() => {});
+    });
+
+    hls.on(window.Hls.Events.LEVEL_SWITCHED, (e, d) => {
+      const lvl = hls.levels[d.level];
+      if (!lvl) return;
+      setBadge((qualityLock ? '' : 'AUTO ') + lvl.height + 'p', !!qualityLock);
+      if (!qualityLock) pmsg('auto · ' + lvl.height + 'p');
+    });
+
+    hls.on(window.Hls.Events.ERROR, (e, err) => {
+      if (!err.fatal) return;
+      if (err.type === window.Hls.ErrorTypes.MEDIA_ERROR) { hls.recoverMediaError(); return; }
+      if (err.type === window.Hls.ErrorTypes.NETWORK_ERROR) { hls.startLoad(); return; }
+      v.src = currentData.mp4;
+      v.play().catch(() => {});
+      currentMode = 'progressive';
+      setBadge('SRC', false);
+      buildGearMenu();
+    });
+
+    return 'hls';
+  }
+
+  async function setQuality(q) {
+    qualityLock = q === 'auto' ? null : q;
+
+    if (currentMode === 'hls' && currentData) {
+      const at = video().currentTime || 0;
+
+      if (q === 'auto') {
+        pmsg('auto quality');
+        startHls(currentData.hls, at);
+        buildGearMenu();
+      } else {
+        pmsg(q + 'p load ho raha hai…');
+        try {
+          const manifest = await pinnedManifest(q);
+          if (!manifest) throw new Error('rendition missing');
+
+          const url = URL.createObjectURL(new Blob([manifest], { type: 'application/vnd.apple.mpegurl' }));
+          startHls(url, at);
+          setBadge(q + 'p', true);
+          pmsg(q + 'p locked');
+        } catch (e) {
+          // last resort: server-side remux of that exact rendition
+          killHls();
+          swapProgressive(q);
+          setBadge(q + 'p', true);
+        }
+        buildGearMenu();
+      }
+    } else if (currentData && currentLesson) {
+      swapProgressive(q);
+      setBadge(q === 'auto' ? 'SRC' : q + 'p', q !== 'auto');
+      buildGearMenu();
+    }
+
     if (currentLesson) {
       $('#pdl').href = downloadUrl(currentLesson, q === 'auto' ? 'best' : q);
     }
-    pmsg(q === 'auto' ? 'auto quality' : q + 'p locked');
-    buildGearMenu();
   }
 
   /* ---- subtitles ---- */
@@ -856,7 +1006,6 @@ declare(strict_types=1);
 
     currentLesson = lesson;
     currentData = null;
-    qualityLock = null;
     speed = 1;
     clearSubtitle();
     killHls();
@@ -886,9 +1035,24 @@ declare(strict_types=1);
       if (!d.ok) throw new Error(d.error || 'playback fail');
 
       currentData = d;
-      const adaptive = await supportsMse();
+      setBadge('', false);
+
+      let adaptive = await supportsMse();
+      if (adaptive) {
+        try {
+          await loadHls();          // startHls needs window.Hls on the page
+        } catch (e) {
+          adaptive = false;         // whatever the codec thinks, without the library there is no player
+        }
+      }
+
       if (seq !== playSeq) return;
       currentMode = attach(d, adaptive);
+
+      // carry the chosen quality into the new lesson
+      if (qualityLock && currentMode === 'hls') {
+        setQuality(qualityLock);
+      }
       buildGearMenu();
       buildCcMenu();
 
@@ -896,7 +1060,7 @@ declare(strict_types=1);
         pmsg('is browser mein H.264 nahi — Download se file lein', true);
       } else if (currentMode === 'progressive') {
         pmsg('best quality · ' + ((d.qualities && d.qualities[0]?.label) || '1080p'));
-      } else {
+      } else if (!qualityLock) {
         pmsg('auto quality');
       }
     } catch (err) {
