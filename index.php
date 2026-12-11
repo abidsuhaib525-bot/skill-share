@@ -558,8 +558,12 @@ declare(strict_types=1);
 
     hlsLoader = HLS_SOURCES.reduce(
       (chain, src) => chain.catch(() => loadScript(src).then(() => {
-        if (!window.Hls) throw new Error('hls.js missing after ' + src);
-        return window.Hls;
+        if (window.Hls) return window.Hls;
+        // a stale cached script can report loaded without defining anything
+        return loadScript(src + (src.includes('?') ? '&' : '?') + 'r=' + Date.now()).then(() => {
+          if (!window.Hls) throw new Error('hls.js missing after ' + src);
+          return window.Hls;
+        });
       })),
       Promise.reject(new Error('start'))
     );
@@ -591,12 +595,20 @@ declare(strict_types=1);
 
   /* ---- description of what this browser can actually play ---- */
 
+  /**
+   * Chrome/Edge/Firefox report "maybe" for HLS without shipping an HLS engine,
+   * so only "probably" can be trusted to demux a playlist natively (Safari).
+   */
+  function nativeHls(v) {
+    return (v.canPlayType('application/vnd.apple.mpegurl') || '').toLowerCase() === 'probably';
+  }
+
   function attach(data, adaptive) {
     const v = video();
 
     currentMode = 'progressive';
 
-    if (v.canPlayType('application/vnd.apple.mpegurl')) {
+    if (nativeHls(v)) {
       v.src = data.hls;
       v.play().catch(() => {});
       currentMode = 'native';
