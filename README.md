@@ -16,8 +16,24 @@ Visitors never need a Skillshare account — the owner's cookies do the work.
 | Subtitles (.vtt / .srt), every language Skillshare published | HLS subtitle playlists | no |
 
 Every lesson also **plays in the page** before you download it: click a thumbnail
-and it streams from the CDN with adaptive quality (hls.js), a quality picker, and a
-Download button that follows the quality you picked.
+and it streams from the CDN with adaptive quality (hls.js) and a Netflix-style
+control overlay.
+
+### Player
+
+| Control | What it does |
+|---|---|
+| Click the video | play / pause (or double click for fullscreen) |
+| Progress bar | click or drag to seek, buffered range shown behind |
+| ⏮ 10 / 10 ⏭ | jump back / forward 10 seconds |
+| Volume slider | 0–100%, mute button beside it |
+| **CC** | every subtitle language Skillshare published, styled cues, Off option |
+| **⚙ settings** | quality (Auto or 1080/720/480/360/240) and speed (0.5×–2×) |
+| ⏭ in the bar | jump to the next lesson in the class |
+| Keyboard | space/k play, ←/→ 10s, ↑/↓ volume, f fullscreen, m mute, c subtitles, Esc close |
+
+Quality chosen in the player also applies to the **Download** button, so a viewer
+on a slow connection can watch at 240p and keep the file small.
 
 Course listing, thumbnails and durations cost **one** request. Quality and subtitle
 menus resolve a lesson only when you open them, then cache for 15 minutes.
@@ -79,7 +95,7 @@ Re-save when lessons stop loading.
 | `GET api.php?a=health` | backend, cookie state, logged-in user, ffmpeg present |
 | `POST api.php?a=cookie` | `{"cookies": "<json \| netscape \| header>"}` |
 | `POST api.php?a=class` | `{"url": "<class link>"}` → `{title, cover, lessons[]}` |
-| `GET api.php?a=play&sid=<id>` | signed HLS + MP4 URL, qualities, subtitle languages |
+| `GET api.php?a=play&sid=<id>` | signed HLS + MP4 URL, qualities, subtitle languages (feeds the player) |
 | `GET api.php?a=meta&sid=<id>` | that lesson's qualities + subtitle languages |
 | `GET api.php?a=dl&sid=<id>&q=best\|1080\|720\|480\|360\|240&n=<name>` | video |
 | `GET api.php?a=sub&sid=<id>&lang=<tag>&fmt=vtt\|srt&n=<name>` | subtitles |

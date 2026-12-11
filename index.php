@@ -126,33 +126,117 @@ declare(strict_types=1);
   .subs select { padding: 3px 6px; font-size: 11px; border-radius: 5px; }
   .note { font-size: 11.5px; color: var(--warn); }
 
-  /* player */
+  /* ---- player: netflix-style overlay controls ---- */
   .modal {
     position: fixed; inset: 0; z-index: 50;
-    background: rgba(6,8,11,.9); backdrop-filter: blur(4px);
-    display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: rgba(4,6,9,.92); backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
   }
   .player {
-    width: min(1100px, 100%); background: var(--panel);
-    border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
-    box-shadow: 0 24px 80px rgba(0,0,0,.6);
+    width: min(1180px, 100%); background: #0a0c10;
+    border: 1px solid #232a34; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 30px 90px rgba(0,0,0,.75);
   }
   .phead {
-    display: flex; align-items: center; gap: 12px;
-    padding: 12px 16px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border-bottom: 1px solid var(--line);
   }
-  .phead .t { flex: 1; min-width: 0; font-size: 14px; font-weight: 600;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .phead .t {
+    flex: 1; min-width: 0; font-size: 14px; font-weight: 600;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .pmsg { font-size: 11.5px; color: var(--dim); white-space: nowrap; }
+  .pmsg.bad { color: #ef8a87; }
+  .phead a.btn { padding: 7px 13px; font-size: 12.5px; }
   .pclose {
-    background: #222933; color: var(--dim); border: 0; border-radius: 8px;
-    width: 32px; height: 32px; font-size: 15px; line-height: 1; cursor: pointer; padding: 0;
+    background: #1c222c; color: var(--dim); border: 0; border-radius: 8px;
+    width: 30px; height: 30px; font-size: 14px; line-height: 1; cursor: pointer; padding: 0;
   }
-  .pclose:hover { color: var(--text); background: #2b3340; }
-  .player video { display: block; width: 100%; aspect-ratio: 16/9; background: #000; outline: none; }
-  .pfoot { display: flex; gap: 10px; align-items: center; padding: 11px 16px; flex-wrap: wrap; }
-  .pfoot a.btn { padding: 8px 14px; font-size: 13px; }
-  .pfoot .pmsg { font-size: 12.5px; color: var(--dim); flex: 1; min-width: 140px; }
-  .pfoot select { padding: 7px 9px; font-size: 12.5px; border-radius: 7px; }
+  .pclose:hover { color: #fff; background: #2a3341; }
+
+  .stage { position: relative; background: #000; aspect-ratio: 16/9; }
+  .stage video { display: block; width: 100%; height: 100%; background: #000; outline: none; }
+
+  .pbig {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    pointer-events: none; opacity: 0; transition: opacity .18s;
+  }
+  .pbig.show { opacity: 1; }
+  .pbig svg { width: 76px; height: 76px; fill: rgba(255,255,255,.94); filter: drop-shadow(0 6px 22px rgba(0,0,0,.7)); }
+
+  .ctl {
+    position: absolute; inset: auto 0 0 0; padding-top: 44px;
+    background: linear-gradient(to top, rgba(0,0,0,.92), rgba(0,0,0,.55) 58%, transparent);
+    opacity: 1; transition: opacity .22s;
+  }
+  .ctl.hide { opacity: 0; pointer-events: none; }
+
+  .pbar-wrap { padding: 0 16px; }
+  .pbar { position: relative; height: 16px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
+  .pbar .track {
+    position: relative; width: 100%; height: 4px; border-radius: 3px;
+    background: rgba(255,255,255,.26); transition: height .12s;
+  }
+  .pbar:hover .track, .pbar.drag .track { height: 6px; }
+  .pbar .buf, .pbar .fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px; width: 0; }
+  .pbar .buf { background: rgba(255,255,255,.38); }
+  .pbar .fill { background: var(--accent); }
+  .pbar .knob {
+    position: absolute; top: 50%; left: 0; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px;
+    border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(59,165,93,.28);
+    opacity: 0; transition: opacity .12s; pointer-events: none;
+  }
+  .pbar:hover .knob, .pbar.drag .knob { opacity: 1; }
+
+  .prow { display: flex; align-items: center; gap: 2px; padding: 2px 10px 8px; }
+  .pbtn {
+    background: none; border: 0; color: #dde4ee; width: 36px; height: 36px;
+    border-radius: 7px; display: grid; place-items: center;
+    cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; padding: 0;
+  }
+  .pbtn:hover { background: rgba(255,255,255,.13); color: #fff; }
+  .pbtn:disabled { opacity: .35; cursor: default; background: none; }
+  .pbtn svg { width: 21px; height: 21px; fill: currentColor; }
+  .ptime {
+    font-size: 12.5px; color: #c3ccda; font-variant-numeric: tabular-nums;
+    margin: 0 6px; white-space: nowrap;
+  }
+  .pspacer { flex: 1; }
+  .pvolwrap { display: flex; align-items: center; gap: 4px; }
+  .pvol {
+    -webkit-appearance: none; appearance: none; width: 72px; height: 4px;
+    border-radius: 3px; background: rgba(255,255,255,.28); outline: none; cursor: pointer;
+  }
+  .pvol::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%;
+    background: #fff; cursor: pointer;
+  }
+  .pvol::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
+
+  .pmenu {
+    position: absolute; bottom: 52px; right: 12px; z-index: 3;
+    background: rgba(16,19,24,.98); border: 1px solid #2b3341; border-radius: 10px;
+    padding: 5px; min-width: 184px; max-height: 60vh; overflow-y: auto;
+    box-shadow: 0 18px 48px rgba(0,0,0,.7);
+  }
+  .pmenu .mh {
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: .8px;
+    color: #8a94a6; padding: 7px 9px 5px;
+  }
+  .pmenu button {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    width: 100%; background: none; border: 0; color: #e7ecf3; font: inherit;
+    font-size: 13px; padding: 8px 9px; border-radius: 6px; cursor: pointer; text-align: left;
+  }
+  .pmenu button:hover { background: rgba(255,255,255,.1); }
+  .pmenu button.on { color: #6ddf95; font-weight: 600; }
+  .pmenu .sub { font-size: 11px; color: #8a94a6; font-weight: 400; }
+
+  video::cue {
+    background: rgba(6,8,12,.8); color: #fff;
+    font: 600 15px/1.4 ui-sans-serif, system-ui, sans-serif;
+    text-shadow: none;
+  }
 </style>
 </head>
 <body>
@@ -207,16 +291,43 @@ declare(strict_types=1);
 </div>
 
 <div class="modal hidden" id="modal">
-  <div class="player">
+  <div class="player" id="pwrap">
     <div class="phead">
       <span class="t" id="ptitle"></span>
+      <span class="pmsg" id="pmsg"></span>
+      <a class="btn" id="pdl" href="#">Download</a>
       <button class="pclose" id="pclose" type="button" title="Close (Esc)">✕</button>
     </div>
-    <video id="pvideo" controls playsinline preload="metadata"></video>
-    <div class="pfoot">
-      <select id="pq" title="playback quality"><option value="auto">Auto</option></select>
-      <a class="btn" id="pdl" href="#">Download</a>
-      <span class="pmsg" id="pmsg"></span>
+
+    <div class="stage" id="pstage">
+      <video id="pvideo" playsinline preload="metadata"></video>
+      <div class="pbig" id="pbig"></div>
+
+      <div class="ctl" id="pctl">
+        <div class="pbar-wrap">
+          <div class="pbar" id="pbar">
+            <div class="track"><div class="buf" id="pbuf"></div><div class="fill" id="pfill"></div></div>
+            <div class="knob" id="pknob"></div>
+          </div>
+        </div>
+        <div class="prow">
+          <button class="pbtn" id="pplay" type="button" title="Play / pause (space)"></button>
+          <button class="pbtn" id="pback" type="button" title="Back 10s (left arrow)"></button>
+          <button class="pbtn" id="pfwd" type="button" title="Forward 10s (right arrow)"></button>
+          <div class="pvolwrap">
+            <button class="pbtn" id="pmute" type="button" title="Mute (m)"></button>
+            <input class="pvol" id="pvol" type="range" min="0" max="1" step="0.01" value="1" title="Volume">
+          </div>
+          <span class="ptime" id="ptime">0:00 / 0:00</span>
+          <span class="pspacer"></span>
+          <button class="pbtn" id="pnext" type="button" title="Next lesson">&#9197;</button>
+          <button class="pbtn" id="pcc" type="button" title="Subtitles (c)">CC</button>
+          <button class="pbtn" id="pgear" type="button" title="Settings"></button>
+          <button class="pbtn" id="pfs" type="button" title="Fullscreen (f)"></button>
+        </div>
+        <div class="pmenu hidden" id="pccmenu"></div>
+        <div class="pmenu hidden" id="pgearmenu"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -230,10 +341,6 @@ declare(strict_types=1);
   let title = '';
   let hasFfmpeg = false;
   const metaCache = new Map();
-
-  let hls = null;
-  let hlsLoader = null;
-  let playSeq = 0;
 
   const setMsg = (el, text, kind = '') => {
     el.textContent = text;
@@ -332,6 +439,31 @@ declare(strict_types=1);
 
   /* ---------------- player ---------------- */
 
+  const video = () => $('#pvideo');
+
+  const ICON = {
+    play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+    back: '<span style="font-size:11px">10</span>',
+    fwd: '<span style="font-size:11px">10</span>',
+    vol: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>',
+    mute: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm18.4 3 2.1-2.1-1.4-1.4L20 10.6l-2.1-2.1-1.4 1.4L18.6 12l-2.1 2.1 1.4 1.4L20 13.4l2.1 2.1 1.4-1.4z"/></svg>',
+    gear: '<svg viewBox="0 0 24 24"><path d="M12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7zm8.9-2.6.1-1.9-2.1-.5a6.9 6.9 0 0 0-.6-1.5l1.1-1.9-1.5-1.5-1.9 1.1a6.9 6.9 0 0 0-1.5-.6L14 2.9 12 2.8l-1.9.1-.5 2.1a6.9 6.9 0 0 0-1.5.6L6.2 4.5 4.7 6l1.1 1.9a6.9 6.9 0 0 0-.6 1.5l-2.1.5.1 1.9 2.1.5a6.9 6.9 0 0 0 .6 1.5l-1.1 1.9 1.5 1.5 1.9-1.1a6.9 6.9 0 0 0 1.5.6l.5 2.1 1.9.1 1.9-.1.5-2.1a6.9 6.9 0 0 0 1.5-.6l1.9 1.1 1.5-1.5-1.1-1.9a6.9 6.9 0 0 0 .6-1.5z"/></svg>',
+    fs: '<svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7zm0-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2zM14 5v2h3v3h2V5z"/></svg>',
+    exit: '<svg viewBox="0 0 24 24"><path d="M9 14H5v2h4v4h2v-6zm6-8h-2v6h6v-2h-4z"/></svg>',
+  };
+
+  let hls = null;
+  let hlsLoader = null;
+  let playSeq = 0;
+  let currentLesson = null;
+  let currentData = null;
+  let currentMode = null;
+  let subLang = null;
+  let speed = 1;
+  let hideTimer = 0;
+  let dragging = false;
+
   // A Chromium built without proprietary codecs answers "" to every H.264 probe.
   // Detect that before handing the manifest to hls.js, otherwise it fails with
   // manifestIncompatibleCodecsError and looks like a broken stream.
@@ -342,8 +474,7 @@ declare(strict_types=1);
   }
 
   function canPlayProgressive() {
-    return document.createElement('video')
-      .canPlayType('video/mp4; codecs="avc1.42E01E"') !== '';
+    return document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E"') !== '';
   }
 
   function loadHls() {
@@ -363,51 +494,42 @@ declare(strict_types=1);
     if (hls) { hls.destroy(); hls = null; }
   }
 
-  function qualityOptions(levels) {
-    const seen = new Set();
-    return levels
-      .filter((l) => l.height && !seen.has(l.height) && seen.add(l.height))
-      .sort((a, b) => b.height - a.height);
+  function fmt(sec) {
+    if (!isFinite(sec) || sec < 0) return '0:00';
+    const t = Math.floor(sec);
+    const h = Math.floor(t / 3600);
+    const m = Math.floor((t % 3600) / 60);
+    const s = t % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
   }
 
-  function fillQualityMenu(levels) {
-    const sel = $('#pq');
-    const opts = qualityOptions(levels);
-    sel.innerHTML = '<option value="auto">Auto</option>' +
-      opts.map((l) => '<option value="' + l.height + '">' + l.height + 'p</option>').join('');
-    sel.disabled = opts.length < 2;
+  function pmsg(text, bad) {
+    const el = $('#pmsg');
+    el.textContent = text || '';
+    el.className = 'pmsg' + (bad ? ' bad' : '');
   }
 
-  function playProgressive(video, data, note) {
-    killHls();
-    $('#pq').innerHTML = '<option value="auto">Best</option>';
-    $('#pq').disabled = true;
-    video.src = data.mp4;
-    video.play().catch(() => {});
-    $('#pmsg').textContent = note;
-  }
+  /* ---- description of what this browser can actually play ---- */
 
-  function attach(video, data) {
-    if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      $('#pq').innerHTML = '<option value="auto">Auto</option>';
-      $('#pq').disabled = true;
-      video.src = data.hls;
-      video.play().catch(() => {});
+  function attach(data) {
+    const v = video();
+
+    if (v.canPlayType('application/vnd.apple.mpegurl')) {
+      v.src = data.hls;
+      v.play().catch(() => {});
       return 'native';
     }
 
     if (!canPlayMse()) {
-      // no H.264 decoder in this browser: an adaptive stream can never attach,
-      // so go straight to the progressive file instead of erroring out
-      playProgressive(video, data,
-        canPlayProgressive() ? 'best quality (is browser mein adaptive stream support nahi)'
-                             : 'is browser mein H.264 codec nahi hai — Chrome ya Edge khol lein');
-      return 'progressive';
+      v.src = data.mp4;
+      v.play().catch(() => {});
+      return canPlayProgressive() ? 'progressive' : 'unsupported';
     }
 
     loadHls().then(() => {
       if (!window.Hls || !window.Hls.isSupported()) {
-        playProgressive(video, data, 'best quality chal raha hai');
+        v.src = data.mp4;
+        v.play().catch(() => {});
         return;
       }
 
@@ -415,116 +537,477 @@ declare(strict_types=1);
       hls = new window.Hls({
         maxBufferLength: 30,
         enableWorker: true,
-        capLevelToPlayerSize: false,
         startLevel: -1,
         abrEwmaDefaultEstimate: 2_500_000,
       });
 
       hls.loadSource(data.hls);
-      hls.attachMedia(video);
+      hls.attachMedia(v);
 
       hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
-        fillQualityMenu(hls.levels);
-        video.play().catch(() => {});
+        v.play().catch(() => {});
+        buildGearMenu();
       });
 
       hls.on(window.Hls.Events.LEVEL_SWITCHED, (e, d) => {
         const lvl = hls.levels[d.level];
-        if (lvl && $('#pq').value === 'auto') {
-          $('#pmsg').textContent = 'auto · ab ' + lvl.height + 'p';
-        }
+        if (lvl && !qualityLock) pmsg('auto · ' + lvl.height + 'p');
       });
 
       hls.on(window.Hls.Events.ERROR, (e, err) => {
         if (!err.fatal) return;
-        if (err.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
-          hls.recoverMediaError();
-          return;
-        }
-        if (err.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
-          hls.startLoad();
-          return;
-        }
-        playProgressive(video, data, 'best quality chal raha hai');
+        if (err.type === window.Hls.ErrorTypes.MEDIA_ERROR) { hls.recoverMediaError(); return; }
+        if (err.type === window.Hls.ErrorTypes.NETWORK_ERROR) { hls.startLoad(); return; }
+        v.src = data.mp4;
+        v.play().catch(() => {});
+        currentMode = 'progressive';
+        buildGearMenu();
+        pmsg('best quality', false);
       });
-    }).catch(() => playProgressive(video, data, 'best quality chal raha hai'));
+    }).catch(() => {
+      v.src = data.mp4;
+      v.play().catch(() => {});
+    });
 
     return 'hls';
   }
 
+  /* ---- menus ---- */
+
+  let qualityLock = null;
+
+  function closeMenus(except) {
+    ['#pccmenu', '#pgearmenu'].forEach((sel) => {
+      if (sel !== except) $(sel).classList.add('hidden');
+    });
+  }
+
+  function renderMenu(el, rows) {
+    el.innerHTML = rows.join('');
+  }
+
+  function buildCcMenu() {
+    const el = $('#pccmenu');
+    const subs = currentData?.subtitles || [];
+
+    const rows = ['<div class="mh">Subtitles</div>'];
+    rows.push('<button type="button" data-lang=""' + (subLang ? '' : ' class="on"') +
+      '><span>Off</span>' + (subLang ? '' : '<span class="tick">✓</span>') + '</button>');
+
+    if (!subs.length) {
+      rows.push('<div class="mh" style="text-transform:none;letter-spacing:0">is lesson ke subtitles nahi hain</div>');
+    }
+
+    for (const s of subs) {
+      const on = subLang === s.lang;
+      rows.push('<button type="button" data-lang="' + esc(s.lang) + '"' + (on ? ' class="on"' : '') +
+        '><span>' + esc(s.name) + ' <span class="sub">' + esc(s.lang) + '</span></span>' +
+        (on ? '<span class="tick">✓</span>' : '') + '</button>');
+    }
+
+    renderMenu(el, rows);
+    el.querySelectorAll('button[data-lang]').forEach((b) => {
+      b.onclick = () => {
+        setSubtitle(b.dataset.lang || null);
+        buildCcMenu();
+        $('#pcc').style.color = b.dataset.lang ? '#6ddf95' : '';
+      };
+    });
+  }
+
+  function buildGearMenu() {
+    const el = $('#pgearmenu');
+    const rows = [];
+
+    rows.push('<div class="mh">Quality</div>');
+
+    // The server knows every rendition in the signed manifest, so the menu is
+    // built from that list, not from hls.levels — a browser that drops a level
+    // after a decode failure must not lose the option to request it.
+    const qs = (currentData?.qualities || []).slice()
+      .sort((a, b) => b.height - a.height);
+
+    const hasAdaptive = !!(hls && hls.levels && hls.levels.length);
+
+    rows.push('<button type="button" data-q="auto"' + (qualityLock ? '' : ' class="on"') +
+      '><span>Auto <span class="sub">network ke hisaab se</span></span>' +
+      (qualityLock ? '' : '<span class="tick">✓</span>') + '</button>');
+
+    if (qs.length) {
+      for (const q of qs) {
+        const on = String(q.height) === qualityLock;
+        const lvl = hls && hls.levels ? hls.levels.find((l) => l.height === q.height) : null;
+        const rate = lvl ? ' <span class="sub">' + (lvl.bitrate / 1000 | 0) + ' kbps</span>' : '';
+        rows.push('<button type="button" data-q="' + q.height + '"' + (on ? ' class="on"' : '') +
+          '><span>' + esc(q.label || (q.height + 'p')) + rate + '</span>' +
+          (on ? '<span class="tick">✓</span>' : '') + '</button>');
+      }
+      if (!hasAdaptive) {
+        rows.push('<div class="mh" style="text-transform:none;letter-spacing:0">is browser mein adaptive stream nahi — quality Download par lagegi</div>');
+      }
+    } else {
+      rows.push('<div class="mh" style="text-transform:none;letter-spacing:0">quality list server se nahi mili</div>');
+    }
+
+    rows.push('<div class="mh">Speed</div>');
+    for (const r of [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]) {
+      const on = r === speed;
+      rows.push('<button type="button" data-speed="' + r + '"' + (on ? ' class="on"' : '') +
+        '><span>' + (r === 1 ? 'Normal' : r + '×') + '</span>' + (on ? '<span class="tick">✓</span>' : '') + '</button>');
+    }
+
+    renderMenu(el, rows);
+
+    el.querySelectorAll('button[data-q]').forEach((b) => { b.onclick = () => setQuality(b.dataset.q); });
+    el.querySelectorAll('button[data-speed]').forEach((b) => {
+      b.onclick = () => {
+        speed = parseFloat(b.dataset.speed);
+        video().playbackRate = speed;
+        buildGearMenu();
+      };
+    });
+  }
+  function setQuality(q) {
+    qualityLock = q === 'auto' ? null : q;
+    if (hls) {
+      if (q === 'auto') {
+        hls.currentLevel = -1;
+        hls.nextLevel = -1;
+      } else {
+        const idx = hls.levels.findIndex((l) => String(l.height) === q);
+        if (idx >= 0) {
+          hls.currentLevel = idx;
+        } else {
+          pmsg(q + 'p is browser mein nahi chal raha — Download par 720p lagegi', true);
+        }
+      }
+    }
+    if (currentLesson) {
+      $('#pdl').href = downloadUrl(currentLesson, q === 'auto' ? 'best' : q);
+    }
+    pmsg(q === 'auto' ? 'auto quality' : q + 'p locked');
+    buildGearMenu();
+  }
+
+  /* ---- subtitles ---- */
+
+  function clearSubtitle() {
+    video().querySelectorAll('track').forEach((t) => t.remove());
+    subLang = null;
+  }
+
+  function setSubtitle(lang) {
+    const v = video();
+    if (!lang) { clearSubtitle(); return; }
+
+    subLang = lang;
+    v.querySelectorAll('track').forEach((t) => t.remove());
+
+    const meta = (currentData?.subtitles || []).find((s) => s.lang === lang);
+    const track = document.createElement('track');
+    track.kind = 'subtitles';
+    track.label = meta ? meta.name : lang;
+    track.srclang = lang;
+    track.src = subUrl(currentLesson, lang, 'vtt');
+    track.default = true;
+
+    v.append(track);
+    const tt = track.track;
+    if (tt) tt.mode = 'showing';
+  }
+
+  /* ---- transport ---- */
+
+  function showBig(which) {
+    const el = $('#pbig');
+    el.innerHTML = which === 'pause' ? ICON.pause : ICON.play;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), which === 'pause' ? 700 : 400);
+  }
+
+  function syncPlay() {
+    $('#pplay').innerHTML = video().paused ? ICON.play : ICON.pause;
+    showBig(video().paused ? 'play' : 'pause');
+  }
+
+  function togglePlay() {
+    const v = video();
+    if (v.paused) { v.play().catch(() => {}); } else { v.pause(); }
+  }
+
+  function seekBy(delta) {
+    const v = video();
+    if (!isFinite(v.duration)) return;
+    v.currentTime = Math.min(Math.max(0, v.currentTime + delta), v.duration);
+  }
+
+  function setVolume(val) {
+    const v = video();
+    v.volume = Math.min(1, Math.max(0, val));
+    v.muted = v.volume === 0;
+    $('#pvol').value = String(v.volume);
+    $('#pmute').innerHTML = v.muted || v.volume === 0 ? ICON.mute : ICON.vol;
+  }
+
+  function toggleFs() {
+    const el = $('#pwrap');
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.();
+    } else {
+      el.requestFullscreen?.().catch(() => {});
+    }
+  }
+
+  function paint() {
+    const v = video();
+    const dur = isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+    const pct = dur ? (v.currentTime / dur) * 100 : 0;
+
+    $('#pfill').style.width = pct + '%';
+    $('#pknob').style.left = pct + '%';
+    $('#ptime').textContent = fmt(v.currentTime) + ' / ' + fmt(dur);
+    $('#pplay').innerHTML = v.paused ? ICON.play : ICON.pause;
+
+    try {
+      if (v.buffered.length) {
+        const end = v.buffered.end(v.buffered.length - 1);
+        $('#pbuf').style.width = (dur ? (end / dur) * 100 : 0) + '%';
+      }
+    } catch (e) { /* buffered can throw while seeking */ }
+  }
+
+  function barSeek(clientX) {
+    const bar = $('#pbar');
+    const rect = bar.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+    const v = video();
+    if (isFinite(v.duration)) v.currentTime = ratio * v.duration;
+  }
+
+  function showControls() {
+    $('#pctl').classList.remove('hide');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      if (!video().paused && $('#pccmenu').classList.contains('hidden')
+          && $('#pgearmenu').classList.contains('hidden')) {
+        $('#pctl').classList.add('hide');
+      }
+    }, 2800);
+  }
+
+  /* ---- open / close ---- */
+
   async function openPlayer(lesson) {
     const seq = ++playSeq;
-    const video = $('#pvideo');
+    const v = video();
+
+    currentLesson = lesson;
+    currentData = null;
+    qualityLock = null;
+    speed = 1;
+    clearSubtitle();
+    killHls();
 
     $('#ptitle').textContent = lesson.title;
     $('#pdl').href = downloadUrl(lesson, 'best');
-    $('#pmsg').className = 'pmsg';
-    $('#pmsg').textContent = 'stream load ho raha hai…';
-    $('#pq').disabled = true;
+    $('#pmute').innerHTML = ICON.vol;
+    $('#pvol').value = String(v.volume || 1);
+    $('#pcc').style.color = '';
+    pmsg('stream load ho raha hai…');
     $('#modal').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
-    $('#pvideo').onerror = null;
+    showControls();
 
-    video.poster = lesson.thumb || '';
-    killHls();
-    video.pause();
-    video.removeAttribute('src');
-    video.load();
+    $('#pnext').disabled = lessons.findIndex((x) => x.id === lesson.id) >= lessons.length - 1;
+
+    v.poster = lesson.thumb || '';
+    v.pause();
+    v.removeAttribute('src');
+    v.load();
+    v.playbackRate = 1;
+    syncPlay();
 
     try {
       const d = await fetch('api.php?a=play&sid=' + encodeURIComponent(lesson.id)).then((r) => r.json());
       if (seq !== playSeq) return;
       if (!d.ok) throw new Error(d.error || 'playback fail');
 
-      const mode = attach(video, d);
+      currentData = d;
+      currentMode = attach(d);
+      buildGearMenu();
+      buildCcMenu();
 
-      // download follows the quality chosen in the player
-      $('#pq').onchange = () => {
-        const v = $('#pq').value;
-        $('#pdl').href = downloadUrl(lesson, v === 'auto' ? 'best' : v);
-        if (!hls) return;
-        if (v === 'auto') {
-          hls.currentLevel = -1;
-          hls.nextLevel = -1;
-          return;
-        }
-        const level = hls.levels.findIndex((l) => String(l.height) === v);
-        if (level >= 0) hls.currentLevel = level;
-      };
-
-      if (mode === 'hls' || mode === 'native') {
-        const count = (d.qualities || []).length;
-        if (count) $('#pmsg').textContent = 'auto quality · ' + d.qualities.map((q) => q.label).join(' / ');
+      if (currentMode === 'unsupported') {
+        pmsg('is browser mein H.264 nahi — Download se file lein', true);
+      } else if (currentMode === 'progressive') {
+        pmsg('best quality · ' + ((d.qualities && d.qualities[0]?.label) || '1080p'));
       } else {
-        video.onerror = () => {
-          $('#pmsg').className = 'pmsg bad';
-          $('#pmsg').textContent = 'is browser mein video codec nahi hai — Download se file le lein, ya Chrome / Edge mein kholein';
-        };
+        pmsg('auto quality');
       }
     } catch (err) {
       if (seq !== playSeq) return;
-      $('#pmsg').className = 'pmsg bad';
-      $('#pmsg').textContent = err.message || 'playback fail';
+      pmsg(err.message || 'playback fail', true);
     }
   }
 
   function closePlayer() {
     playSeq++;
     killHls();
-    const video = $('#pvideo');
-    video.pause();
-    video.removeAttribute('src');
-    video.load();
+    const v = video();
+    v.pause();
+    v.removeAttribute('src');
+    v.load();
+    clearSubtitle();
+    closeMenus();
     $('#modal').classList.add('hidden');
     document.body.style.overflow = '';
+    clearTimeout(hideTimer);
   }
 
-  $('#pclose').onclick = closePlayer;
-  $('#modal').addEventListener('click', (e) => { if (e.target === $('#modal')) closePlayer(); });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !$('#modal').classList.contains('hidden')) closePlayer();
-  });
+  function nextLesson() {
+    if (!currentLesson) return;
+    const i = lessons.findIndex((x) => x.id === currentLesson.id);
+    if (i >= 0 && i < lessons.length - 1) openPlayer(lessons[i + 1]);
+  }
 
+  /* ---- wire once ---- */
+
+  function wirePlayer() {
+    $('#pplay').innerHTML = ICON.play;
+    $('#pback').innerHTML = ICON.back;
+    $('#pfwd').innerHTML = ICON.fwd;
+    $('#pmute').innerHTML = ICON.vol;
+    $('#pgear').innerHTML = ICON.gear;
+    $('#pfs').innerHTML = ICON.fs;
+
+    $('#pplay').onclick = togglePlay;
+    $('#pback').onclick = () => seekBy(-10);
+    $('#pfwd').onclick = () => seekBy(10);
+    $('#pnext').onclick = nextLesson;
+    $('#pmute').onclick = () => { const v = video(); v.muted = !v.muted; setVolume(v.muted ? 0 : (v.volume || 1)); };
+    $('#pvol').oninput = (e) => setVolume(parseFloat(e.target.value));
+    $('#pfs').onclick = toggleFs;
+
+    $('#pcc').onclick = (e) => {
+      e.stopPropagation();
+      const el = $('#pccmenu');
+      const willOpen = el.classList.contains('hidden');
+      closeMenus('#pccmenu');
+      el.classList.toggle('hidden', !willOpen);
+      if (willOpen) buildCcMenu();
+      showControls();
+    };
+
+    $('#pgear').onclick = (e) => {
+      e.stopPropagation();
+      const el = $('#pgearmenu');
+      const willOpen = el.classList.contains('hidden');
+      closeMenus('#pgearmenu');
+      el.classList.toggle('hidden', !willOpen);
+      if (willOpen) buildGearMenu();
+      showControls();
+    };
+
+    $('#pclose').onclick = closePlayer;
+    $('#modal').addEventListener('click', (e) => { if (e.target === $('#modal')) closePlayer(); });
+
+    $('#pstage').addEventListener('dblclick', () => toggleFs());
+    $('#pstage').addEventListener('click', (e) => {
+      if (e.detail > 1) return;          // ignore the second click of a dblclick
+      if (e.target.closest('.ctl')) return;
+      togglePlay();
+    });
+
+    const stage = $('#pstage');
+    stage.addEventListener('mousemove', showControls);
+    stage.addEventListener('pointerdown', showControls);
+
+    // ---- progress bar: click and drag ----
+    const bar = $('#pbar');
+
+    bar.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      bar.classList.add('drag');
+      bar.setPointerCapture(e.pointerId);
+      barSeek(e.clientX);
+    });
+
+    bar.addEventListener('pointermove', (e) => {
+      if (dragging) barSeek(e.clientX);
+    });
+
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      bar.classList.remove('drag');
+      try { bar.releasePointerCapture(e.pointerId); } catch (err) { /* already released */ }
+    };
+
+    bar.addEventListener('pointerup', endDrag);
+    bar.addEventListener('pointercancel', endDrag);
+
+    // ---- media events ----
+    const v = video();
+    ['timeupdate', 'progress', 'durationchange', 'loadedmetadata', 'play', 'pause', 'seeked', 'ended']
+      .forEach((ev) => v.addEventListener(ev, paint));
+
+    v.addEventListener('play', () => { syncPlay(); showControls(); });
+    v.addEventListener('pause', () => { syncPlay(); $('#pctl').classList.remove('hide'); });
+    v.addEventListener('volumechange', () => { setVolume(v.muted ? 0 : v.volume); });
+    v.addEventListener('ended', () => {
+      $('#pctl').classList.remove('hide');
+      const i = lessons.findIndex((x) => x.id === currentLesson?.id);
+      if (i >= 0 && i < lessons.length - 1) nextLesson();
+    });
+    v.addEventListener('error', () => {
+      if (currentMode === 'progressive' || currentMode === 'native') {
+        pmsg('is browser mein video codec nahi hai — Download se file lein ya Chrome/Edge mein kholein', true);
+      }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      $('#pfs').innerHTML = document.fullscreenElement ? ICON.exit : ICON.fs;
+    });
+
+    // ---- keyboard ----
+    document.addEventListener('keydown', (e) => {
+      if ($('#modal').classList.contains('hidden')) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+
+      switch (e.key) {
+        case ' ':
+        case 'k':
+          e.preventDefault(); togglePlay(); showControls(); break;
+        case 'ArrowLeft':
+          e.preventDefault(); seekBy(-10); showControls(); break;
+        case 'ArrowRight':
+          e.preventDefault(); seekBy(10); showControls(); break;
+        case 'ArrowUp':
+          e.preventDefault(); setVolume(video().volume + 0.1); showControls(); break;
+        case 'ArrowDown':
+          e.preventDefault(); setVolume(video().volume - 0.1); showControls(); break;
+        case 'f':
+          toggleFs(); break;
+        case 'm':
+          video().muted = !video().muted; break;
+        case 'c':
+          if (!currentData?.subtitles?.length) break;
+          if (subLang) { setSubtitle(null); pmsg('subtitles off'); }
+          else { setSubtitle(currentData.subtitles[0].lang); pmsg('subtitles: ' + currentData.subtitles[0].name); }
+          $('#pcc').style.color = subLang ? '#6ddf95' : '';
+          buildCcMenu();
+          break;
+        case 'Escape':
+          if (!$('#pccmenu').classList.contains('hidden') || !$('#pgearmenu').classList.contains('hidden')) {
+            closeMenus();
+          } else {
+            closePlayer();
+          }
+          break;
+      }
+    });
+  }
   /* ---------------- lesson cards ---------------- */
 
   function card(l, i) {
@@ -710,6 +1193,8 @@ declare(strict_types=1);
     setMsg($('#allMsg'), 'sab ' + lessons.length + ' lessons queue ho gaye', 'ok');
     $('#all').disabled = false;
   };
+
+  wirePlayer();
 
   $('#recheck').onclick = health;
   health();
