@@ -150,7 +150,12 @@ try {
             }
 
             $name = (string)($_GET['n'] ?? ('lesson-' . $sid));
-            (new Downloader($http))->subtitle($vtt, $name . '.' . $lang, (string)($_GET['fmt'] ?? 'vtt'));
+            (new Downloader($http))->subtitle(
+            $vtt,
+            $name . '.' . $lang,
+            (string)($_GET['fmt'] ?? 'vtt'),
+            ($_GET['inline'] ?? '') === '1',
+        );
             exit;
 
         case 'dl':

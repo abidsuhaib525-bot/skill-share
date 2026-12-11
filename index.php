@@ -236,13 +236,44 @@ declare(strict_types=1);
   }
   .pmenu button:hover { background: rgba(255,255,255,.1); }
   .pmenu button.on { color: #6ddf95; font-weight: 600; }
-  .pmenu .sub { font-size: 11px; color: #8a94a6; font-weight: 400; }
-
-  video::cue {
-    background: rgba(6,8,12,.8); color: #fff;
-    font: 600 15px/1.4 ui-sans-serif, system-ui, sans-serif;
-    text-shadow: none;
+  .pmenu .sub { font-size: 11px; color: #8a94a6; font-weight: 400; margin-left: auto; }
+  .pmenu .mback {
+    font-weight: 700; font-size: 13px; color: #fff;
+    border-bottom: 1px solid rgba(255,255,255,.09); border-radius: 0;
+    margin-bottom: 3px; padding-bottom: 9px;
   }
+  .pmenu .tick { color: #6ddf95; font-weight: 700; }
+
+  video::cue { background: transparent; color: transparent; }   /* overlay paints cues */
+
+  /* ---- subtitle overlay: we paint cues ourselves ---- */
+  #psubs {
+    position: absolute; left: 6%; right: 6%; bottom: 92px; z-index: 2;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    pointer-events: none; text-align: center;
+    transition: bottom .2s ease;
+  }
+  #psubs.low { bottom: 26px; }           /* controls hidden: settle back down */
+  #psubs .line {
+    display: inline-block; max-width: 100%;
+    background: rgba(6,8,12,.78); color: #fff;
+    border-radius: 5px; padding: 3px 10px;
+    font: 600 17px/1.42 ui-sans-serif, system-ui, sans-serif;
+    text-wrap: balance;
+  }
+  #psubs.sm .line { font-size: 14px; }
+  #psubs.lg .line { font-size: 21px; }
+
+  /* fullscreen must actually fill the screen, or cues and controls fall outside */
+  .player:fullscreen, .player:-webkit-full-screen, .player.fakefs {
+    width: 100vw; height: 100vh; max-width: none;
+    border: 0; border-radius: 0; display: flex; flex-direction: column;
+  }
+  .player:fullscreen .stage, .player:-webkit-full-screen .stage, .player.fakefs .stage {
+    flex: 1 1 auto; aspect-ratio: auto; min-height: 0;
+  }
+  .player:fullscreen .phead, .player:-webkit-full-screen .phead, .player.fakefs .phead { flex: 0 0 auto; }
+  .player.fakefs { position: fixed; inset: 0; z-index: 70; }
 </style>
 </head>
 <body>
@@ -307,6 +338,7 @@ declare(strict_types=1);
 
     <div class="stage" id="pstage">
       <video id="pvideo" playsinline preload="metadata"></video>
+      <div id="psubs" class="psubs sm"></div>
       <div class="pbig" id="pbig"></div>
 
       <div class="ctl" id="pctl">
@@ -630,24 +662,106 @@ declare(strict_types=1);
   /* ---- menus ---- */
 
   let qualityLock = null;
+  let gearPanel = 'main';          // main · quality · speed · subs
 
   function closeMenus(except) {
     ['#pccmenu', '#pgearmenu'].forEach((sel) => {
       if (sel !== except) $(sel).classList.add('hidden');
     });
+    if (except !== '#pgearmenu') gearPanel = 'main';
   }
 
   function renderMenu(el, rows) {
     el.innerHTML = rows.join('');
   }
 
+  const tick = (on) => (on ? '<span class="tick">✓</span>' : '');
+  const head = (text, back) => back
+    ? '<button type="button" class="mback" data-back="1"><span>‹ ' + esc(text) + '</span></button>'
+    : '<div class="mh">' + esc(text) + '</div>';
+
+  const currentSubName = () => {
+    if (!subLang) return 'Off';
+    const meta = (currentData?.subtitles || []).find((s) => s.lang === subLang);
+    return meta ? meta.name : subLang;
+  };
+
+  const currentQualityName = () => (qualityLock ? qualityLock + 'p' : 'Auto');
+  const currentSpeedName = () => (speed === 1 ? 'Normal' : speed + '×');
+
+  /** Netflix-style: one panel of categories, each opening its own list. */
+  function buildGearMenu() {
+    const el = $('#pgearmenu');
+    const rows = [];
+
+    if (gearPanel === 'main') {
+      rows.push(head('Settings'));
+      rows.push('<button type="button" data-open="quality"><span>Quality</span><span class="sub">' +
+        esc(currentQualityName()) + '</span></button>');
+      rows.push('<button type="button" data-open="speed"><span>Speed</span><span class="sub">' +
+        esc(currentSpeedName()) + '</span></button>');
+      rows.push('<button type="button" data-open="subs"><span>Subtitles</span><span class="sub">' +
+        esc(currentSubName()) + '</span></button>');
+    }
+
+    if (gearPanel === 'quality') {
+      rows.push(head('Quality', true));
+      // The server knows every rendition in the signed manifest, so the list comes
+      // from there, not from hls.levels.
+      const qs = (currentData?.qualities || []).slice().sort((a, b) => b.height - a.height);
+
+      rows.push('<button type="button" data-q="auto"' + (qualityLock ? '' : ' class="on"') +
+        '><span>Auto <span class="sub">network ke hisaab se</span></span>' + tick(!qualityLock) + '</button>');
+
+      for (const q of qs) {
+        const on = String(q.height) === qualityLock;
+        const lvl = hls && hls.levels ? hls.levels.find((l) => l.height === q.height) : null;
+        const rate = lvl ? ' <span class="sub">' + (lvl.bitrate / 1000 | 0) + ' kbps</span>' : '';
+        rows.push('<button type="button" data-q="' + q.height + '"' + (on ? ' class="on"' : '') +
+          '><span>' + esc(q.label || (q.height + 'p')) + rate + '</span>' + tick(on) + '</button>');
+      }
+
+      if (!qs.length) {
+        rows.push('<div class="mh" style="text-transform:none;letter-spacing:0">quality list server se nahi mili</div>');
+      }
+    }
+
+    if (gearPanel === 'speed') {
+      rows.push(head('Speed', true));
+      for (const r of [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]) {
+        const on = r === speed;
+        rows.push('<button type="button" data-speed="' + r + '"' + (on ? ' class="on"' : '') +
+          '><span>' + (r === 1 ? 'Normal' : r + '×') + '</span>' + tick(on) + '</button>');
+      }
+    }
+
+    if (gearPanel === 'subs') {
+      rows.push(head('Subtitles', true));
+      rows.push(subtitleRows());
+      rows.push('<div class="mh">Text size</div>');
+      for (const [k, label] of Object.entries(SUB_SIZES)) {
+        rows.push('<button type="button" data-size="' + k + '"' + (subSize === k ? ' class="on"' : '') +
+          '><span>' + esc(label) + '</span>' + tick(subSize === k) + '</button>');
+      }
+    }
+
+    renderMenu(el, rows);
+    wireMenuButtons(el);
+  }
+
+  /** The CC button has its own panel: languages plus text size, no quality clutter. */
   function buildCcMenu() {
     const el = $('#pccmenu');
+    renderMenu(el, [head('Subtitles'), subtitleRows()]);
+    wireMenuButtons(el);
+  }
+
+  function subtitleRows() {
+    const rows = [];
     const subs = currentData?.subtitles || [];
 
-    const rows = ['<div class="mh">Subtitles</div>'];
     rows.push('<button type="button" data-lang=""' + (subLang ? '' : ' class="on"') +
-      '><span>Off</span>' + (subLang ? '' : '<span class="tick">✓</span>') + '</button>');
+      '><span>Off</span>' + tick(!subLang) + '</button>');
 
     if (!subs.length) {
       rows.push('<div class="mh" style="text-transform:none;letter-spacing:0">is lesson ke subtitles nahi hain</div>');
@@ -656,72 +770,59 @@ declare(strict_types=1);
     for (const s of subs) {
       const on = subLang === s.lang;
       rows.push('<button type="button" data-lang="' + esc(s.lang) + '"' + (on ? ' class="on"' : '') +
-        '><span>' + esc(s.name) + ' <span class="sub">' + esc(s.lang) + '</span></span>' +
-        (on ? '<span class="tick">✓</span>' : '') + '</button>');
+        '><span>' + esc(s.name) + ' <span class="sub">' + esc(s.lang) + '</span></span>' + tick(on) + '</button>');
     }
 
-    renderMenu(el, rows);
-    el.querySelectorAll('button[data-lang]').forEach((b) => {
-      b.onclick = () => {
-        setSubtitle(b.dataset.lang || null);
-        buildCcMenu();
-        $('#pcc').style.color = b.dataset.lang ? '#6ddf95' : '';
-      };
-    });
+    return rows.join('');
   }
 
-  function buildGearMenu() {
-    const el = $('#pgearmenu');
-    const rows = [];
+  function wireMenuButtons(el) {
+    el.querySelectorAll('button[data-back]').forEach((b) => {
+      b.onclick = () => { gearPanel = 'main'; buildGearMenu(); };
+    });
 
-    rows.push('<div class="mh">Quality</div>');
+    el.querySelectorAll('button[data-open]').forEach((b) => {
+      b.onclick = () => { gearPanel = b.dataset.open; buildGearMenu(); };
+    });
 
-    // The server knows every rendition in the signed manifest, so the menu is
-    // built from that list, not from hls.levels — a browser that drops a level
-    // after a decode failure must not lose the option to request it.
-    const qs = (currentData?.qualities || []).slice()
-      .sort((a, b) => b.height - a.height);
+    el.querySelectorAll('button[data-q]').forEach((b) => {
+      b.onclick = async () => {
+        closeMenus();                 // a pick closes the panel, like Netflix
+        gearPanel = 'main';
+        showControls();
+        await setQuality(b.dataset.q);
+      };
+    });
 
-    const hasAdaptive = !!(hls && hls.levels && hls.levels.length);
-
-    rows.push('<button type="button" data-q="auto"' + (qualityLock ? '' : ' class="on"') +
-      '><span>Auto <span class="sub">network ke hisaab se</span></span>' +
-      (qualityLock ? '' : '<span class="tick">✓</span>') + '</button>');
-
-    if (qs.length) {
-      for (const q of qs) {
-        const on = String(q.height) === qualityLock;
-        const lvl = hls && hls.levels ? hls.levels.find((l) => l.height === q.height) : null;
-        const rate = lvl ? ' <span class="sub">' + (lvl.bitrate / 1000 | 0) + ' kbps</span>' : '';
-        rows.push('<button type="button" data-q="' + q.height + '"' + (on ? ' class="on"' : '') +
-          '><span>' + esc(q.label || (q.height + 'p')) + rate + '</span>' +
-          (on ? '<span class="tick">✓</span>' : '') + '</button>');
-      }
-      if (!hasAdaptive) {
-        rows.push('<div class="mh" style="text-transform:none;letter-spacing:0">is browser mein adaptive stream nahi — quality Download par lagegi</div>');
-      }
-    } else {
-      rows.push('<div class="mh" style="text-transform:none;letter-spacing:0">quality list server se nahi mili</div>');
-    }
-
-    rows.push('<div class="mh">Speed</div>');
-    for (const r of [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]) {
-      const on = r === speed;
-      rows.push('<button type="button" data-speed="' + r + '"' + (on ? ' class="on"' : '') +
-        '><span>' + (r === 1 ? 'Normal' : r + '×') + '</span>' + (on ? '<span class="tick">✓</span>' : '') + '</button>');
-    }
-
-    renderMenu(el, rows);
-
-    el.querySelectorAll('button[data-q]').forEach((b) => { b.onclick = () => setQuality(b.dataset.q); });
     el.querySelectorAll('button[data-speed]').forEach((b) => {
       b.onclick = () => {
         speed = parseFloat(b.dataset.speed);
         video().playbackRate = speed;
-        buildGearMenu();
+        closeMenus();
+        showControls();
+      };
+    });
+
+    el.querySelectorAll('button[data-size]').forEach((b) => {
+      b.onclick = () => {
+        subSize = b.dataset.size;
+        localStorage.setItem('ss.subSize', subSize);
+        applySubSize();
+        closeMenus();
+        showControls();
+      };
+    });
+
+    el.querySelectorAll('button[data-lang]').forEach((b) => {
+      b.onclick = () => {
+        setSubtitle(b.dataset.lang || null);
+        $('#pcc').style.color = b.dataset.lang ? '#6ddf95' : '';
+        closeMenus();
+        showControls();
       };
     });
   }
+
   /**
    * Non-adaptive fallback: point the element at the server-side remux of one
    * rendition and keep the position. Used when there is no MSE at all, and as
@@ -905,29 +1006,71 @@ declare(strict_types=1);
 
   /* ---- subtitles ---- */
 
+  const SUB_SIZES = { sm: 'Chhota', md: 'Normal', lg: 'Bara' };
+  let subSize = localStorage.getItem('ss.subSize') || 'md';
+
+  function paintSubs(lines) {
+    const el = $('#psubs');
+    if (!el) return;
+    if (!lines.length) { el.innerHTML = ''; return; }
+    el.innerHTML = lines
+      .filter((l) => l.trim())
+      .map((l) => '<span class="line">' + esc(l) + '</span>')
+      .join('');
+  }
+
+  function applySubSize() {
+    const el = $('#psubs');
+    if (el) el.className = 'psubs ' + subSize + (el.classList.contains('low') ? ' low' : '');
+  }
+
   function clearSubtitle() {
     video().querySelectorAll('track').forEach((t) => t.remove());
     subLang = null;
+    paintSubs([]);
   }
 
+  /**
+   * Cues are drawn by us, not by the browser.
+   *
+   * Native cue rendering sits on the very bottom of the video box, right where
+   * the control bar lives, and it cannot be moved. The track is therefore loaded
+   * in "hidden" mode (it still fires cuechange) and the text is painted into an
+   * overlay we can position and size.
+   */
   function setSubtitle(lang) {
     const v = video();
-    if (!lang) { clearSubtitle(); return; }
-
-    subLang = lang;
     v.querySelectorAll('track').forEach((t) => t.remove());
+    paintSubs([]);
+    subLang = lang || null;
+
+    if (!lang) return;
 
     const meta = (currentData?.subtitles || []).find((s) => s.lang === lang);
     const track = document.createElement('track');
     track.kind = 'subtitles';
     track.label = meta ? meta.name : lang;
     track.srclang = lang;
-    track.src = subUrl(currentLesson, lang, 'vtt');
+    track.src = subUrl(currentLesson, lang, 'vtt') + '&inline=1';
     track.default = true;
 
     v.append(track);
+
     const tt = track.track;
-    if (tt) tt.mode = 'showing';
+    if (!tt) return;
+    tt.mode = 'hidden';
+
+    const repaint = () => {
+      const cues = tt.activeCues ? Array.from(tt.activeCues) : [];
+      const lines = cues.map((c) => String(c.text || '')
+        .replace(/<[^>]*>/g, '')
+        .replace(/\s*\r?\n\s*/g, ' ')
+        .trim());
+      paintSubs(lines);
+    };
+
+    tt.addEventListener('cuechange', repaint);
+    track.addEventListener('load', repaint);
   }
 
   /* ---- transport ---- */
@@ -964,13 +1107,41 @@ declare(strict_types=1);
     $('#pmute').innerHTML = v.muted || v.volume === 0 ? ICON.mute : ICON.vol;
   }
 
+  /**
+   * Fullscreen with a fallback.
+   *
+   * Chrome can refuse the Fullscreen API (no user activation, an embedded tab,
+   * a policy) and a silent refusal looks exactly like a broken button. When the
+   * API is unavailable the player emulates it: a fixed, screen-sized layout that
+   * behaves the same for the video, the controls and the subtitles.
+   */
+  function exitFakeFs() {
+    $('#pwrap').classList.remove('fakefs');
+    document.body.style.overflow = '';
+    $('#pfs').innerHTML = ICON.fs;
+  }
+
+  function enterFakeFs() {
+    $('#pwrap').classList.add('fakefs');
+    document.body.style.overflow = 'hidden';
+    $('#pfs').innerHTML = ICON.exit;
+    showControls();
+  }
+
   function toggleFs() {
     const el = $('#pwrap');
-    if (document.fullscreenElement) {
-      document.exitFullscreen?.();
-    } else {
-      el.requestFullscreen?.().catch(() => {});
-    }
+
+    if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
+    if (el.classList.contains('fakefs')) { exitFakeFs(); return; }
+
+    let req;
+    try { req = el.requestFullscreen?.(); } catch (e) { req = null; }
+
+    if (!req || typeof req.then !== 'function') { enterFakeFs(); return; }
+
+    req.then(() => {
+      $('#pfs').innerHTML = ICON.exit;
+    }).catch(() => enterFakeFs());
   }
 
   function paint() {
@@ -1001,11 +1172,13 @@ declare(strict_types=1);
 
   function showControls() {
     $('#pctl').classList.remove('hide');
+    $('#psubs').classList.remove('low');
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => {
       if (!video().paused && $('#pccmenu').classList.contains('hidden')
           && $('#pgearmenu').classList.contains('hidden')) {
         $('#pctl').classList.add('hide');
+        $('#psubs').classList.add('low');
       }
     }, 2800);
   }
@@ -1104,6 +1277,7 @@ declare(strict_types=1);
   /* ---- wire once ---- */
 
   function wirePlayer() {
+    applySubSize();
     $('#pplay').innerHTML = ICON.play;
     $('#pback').innerHTML = ICON.back;
     $('#pfwd').innerHTML = ICON.fwd;
@@ -1231,6 +1405,10 @@ declare(strict_types=1);
         case 'Escape':
           if (!$('#pccmenu').classList.contains('hidden') || !$('#pgearmenu').classList.contains('hidden')) {
             closeMenus();
+          } else if ($('#pwrap').classList.contains('fakefs')) {
+            exitFakeFs();
+          } else if (document.fullscreenElement) {
+            document.exitFullscreen?.();
           } else {
             closePlayer();
           }

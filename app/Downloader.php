@@ -275,7 +275,12 @@ final class Downloader
     }
 
     /** Serves a subtitle track as .vtt, or .srt when $format is "srt". */
-    public function subtitle(string $vttUrl, string $baseName, string $format): never
+    /**
+     * $inline keeps the response playable by a <track> element. A track fetch
+     * that arrives as Content-Disposition: attachment is discarded by the
+     * browser and the track ends up in the error state.
+     */
+    public function subtitle(string $vttUrl, string $baseName, string $format, bool $inline = false): never
     {
         $res = $this->http->plain($vttUrl, ['Referer' => 'https://www.skillshare.com/'], 4_000_000);
         if ($res['status'] !== 200 || $res['body'] === '') {
@@ -296,7 +301,9 @@ final class Downloader
         $type = $format === 'srt' ? 'application/x-subrip; charset=utf-8' : 'text/vtt; charset=utf-8';
 
         header('Content-Type: ' . $type);
-        header('Content-Disposition: attachment; filename="' . $this->safeName($baseName, $ext) . '"');
+        header($inline
+            ? 'Content-Disposition: inline; filename="' . $this->safeName($baseName, $ext) . '"'
+            : 'Content-Disposition: attachment; filename="' . $this->safeName($baseName, $ext) . '"');
         header('Content-Length: ' . strlen($body));
         header('Cache-Control: no-store');
         echo $body;
