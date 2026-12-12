@@ -3,6 +3,8 @@ data/cookies.txt
 data/jar.txt
 data/cache/
 data/admin_tries.json
+data/users.json
+data/login_tries.json
 data/config.json
 *.log
 

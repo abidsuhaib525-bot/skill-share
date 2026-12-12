@@ -32,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['do'])) {
     }
 }
 
-$user = Admin::user();
+$user  = Admin::user();
 $fresh = $user === null;
 ?>
 <!doctype html>
@@ -40,153 +40,136 @@ $fresh = $user === null;
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= $fresh ? 'Admin login' : 'Admin · Skillshare' ?></title>
+<title><?= $fresh ? 'Admin login' : 'Admin' ?> · Copyclass</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/ui.css">
 <style>
-  :root {
-    --bg:#0f1115; --panel:#161a21; --line:#262c36; --text:#e7ecf3;
-    --dim:#8a94a6; --accent:#3ba55d; --bad:#d9534f; --warn:#d9a441;
+  body.ui { background: var(--wash); padding: 0 0 70px; }
+  .shell.narrow { max-width: 420px; padding-top: 9vh; }
+  .panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
+  .panel > h2 { margin: 0 0 14px; font-size: .74rem; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 800; }
+  .panel textarea {
+    width: 100%; min-height: 116px; padding: 12px 13px;
+    background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 12px;
+    font: 12.5px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace; outline: none; resize: vertical;
   }
-  * { box-sizing:border-box; }
-  body {
-    margin:0; padding:32px 20px 80px; background:var(--bg); color:var(--text);
-    font:15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  .panel textarea:focus { border-color: var(--green); box-shadow: 0 0 0 4px rgba(0, 197, 107, .13); }
+  .panel input[type=text] {
+    width: 100%; height: 48px; padding: 0 13px; background: #fff; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: .95rem; outline: none;
   }
-  .wrap { max-width:880px; margin:0 auto; }
-  .wrap.narrow { max-width:400px; margin-top:8vh; }
-  h1 { margin:0 0 4px; font-size:22px; letter-spacing:-.2px; }
-  .sub { color:var(--dim); font-size:13.5px; margin:0 0 24px; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:16px; }
-  .card h2 { margin:0 0 12px; font-size:12.5px; text-transform:uppercase; letter-spacing:.8px; color:var(--dim); }
-  label { display:block; font-size:12.5px; color:var(--dim); margin:0 0 6px; }
-  textarea, input[type=text], input[type=email], input[type=password] {
-    width:100%; background:#0d1015; color:var(--text); border:1px solid var(--line);
-    border-radius:8px; padding:10px 12px; font:inherit; font-size:13.5px; outline:none;
-  }
-  textarea {
-    min-height:118px; font-family:ui-monospace,"Cascadia Code",Consolas,monospace;
-    font-size:12.5px; resize:vertical;
-  }
-  textarea:focus, input:focus { border-color:#3d4a5c; }
-  .row { display:flex; gap:10px; align-items:center; margin-top:12px; flex-wrap:wrap; }
-  button, a.btn {
-    background:var(--accent); color:#fff; border:0; border-radius:8px; padding:10px 18px;
-    font:inherit; font-size:14px; font-weight:600; cursor:pointer;
-    text-decoration:none; display:inline-block;
-  }
-  button:hover, a.btn:hover { filter:brightness(1.08); }
-  button:disabled { opacity:.5; cursor:default; filter:none; }
-  button.ghost { background:#222933; color:var(--text); font-weight:500; }
-  button.danger { background:#3a2325; color:#ef8a87; font-weight:600; }
-  .pill {
-    display:inline-flex; align-items:center; gap:6px; background:#222933;
-    border-radius:999px; padding:5px 12px; font-size:12.5px; color:var(--dim);
-  }
-  .pill.live { background:rgba(59,165,93,.15); color:#6ddf95; }
-  .pill.bad { background:rgba(217,83,79,.15); color:#ef8a87; }
-  .pill.warn { background:rgba(217,164,65,.15); color:#e8c37c; }
-  .msg { font-size:12.5px; color:var(--dim); }
-  .msg.ok { color:#6ddf95; }
-  .msg.bad { color:#ef8a87; }
-  .top { display:flex; align-items:center; gap:12px; margin-bottom:22px; flex-wrap:wrap; }
-  .top h1 { margin:0; }
-  .top .who { color:var(--dim); font-size:12.5px; }
-  .spacer { flex:1; }
-  .err {
-    background:rgba(217,83,79,.12); border:1px solid rgba(217,83,79,.35);
-    color:#ef8a87; border-radius:8px; padding:10px 12px; font-size:13px; margin-bottom:14px;
-  }
-  .hint { font-size:12px; color:var(--dim); margin-top:8px; }
-  .kv { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:4px; }
-  .kv div { background:#12161d; border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
-  .kv .k { font-size:11px; text-transform:uppercase; letter-spacing:.7px; color:var(--dim); }
-  .kv .v { font-size:14px; font-weight:600; margin-top:3px; word-break:break-word; }
-  .lessons { max-height:260px; overflow:auto; margin-top:12px; border-top:1px solid var(--line); }
-  .lessons div { padding:7px 2px; border-bottom:1px solid #1c222b; font-size:13px; display:flex; gap:10px; }
-  .lessons span.n { color:var(--dim); font-variant-numeric:tabular-nums; min-width:26px; }
+  .panel input[type=text]:focus { border-color: var(--green); box-shadow: 0 0 0 4px rgba(0, 197, 107, .13); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+  .msg { font-size: .85rem; font-weight: 600; color: var(--muted); }
+  .msg.ok { color: var(--green-ink); }
+  .msg.bad { color: #b0251b; }
+  .btn.danger { background: #fff1f0; color: #a8261c; border: 1px solid #ffd7d3; font-weight: 800; }
+  .btn.danger:hover { background: #ffe8e6; box-shadow: none; }
+  .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+  .kv > div { background: var(--wash); border: 1px solid var(--line-soft); border-radius: 12px; padding: 11px 13px; }
+  .kv .k { font-size: .66rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 800; }
+  .kv .v { font-size: .92rem; font-weight: 700; margin-top: 3px; word-break: break-word; }
+  .lessons { max-height: 280px; overflow: auto; margin-top: 14px; border-top: 1px solid var(--line); }
+  .lessons div { padding: 8px 2px; border-bottom: 1px solid var(--line-soft); font-size: .87rem; display: flex; gap: 10px; }
+  .lessons span.n { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 26px; }
+  .head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .head h1 { font-size: 1.6rem; letter-spacing: -.04em; }
+  .head .who { color: var(--muted); font-size: .85rem; font-weight: 600; }
+  .hint { font-size: .8rem; color: var(--muted); margin-top: 10px; }
+  .hint code { background: var(--wash); border: 1px solid var(--line-soft); border-radius: 5px; padding: 1px 5px; font-size: .95em; }
 </style>
 </head>
-<body>
+<body class="ui">
 
 <?php if ($fresh): ?>
 
-<div class="wrap narrow">
-  <h1>Admin</h1>
-  <p class="sub">Cookies sirf yahan se manage hoti hain.</p>
+<div class="shell narrow">
+  <div style="text-align:center;margin-bottom:22px">
+    <a class="brand" href="/" style="justify-content:center"><span class="dot">C</span> Copyclass</a>
+    <p class="tiny" style="margin-top:10px">Admin — cookies sirf yahan se manage hoti hain</p>
+  </div>
 
-  <div class="card">
-    <?php if ($error !== ''): ?><div class="err"><?= htmlspecialchars($error) ?></div><?php endif; ?>
+  <div class="panel">
+    <?php if ($error !== ''): ?><div class="alert bad"><?= htmlspecialchars($error) ?></div><?php endif; ?>
+
     <form method="post" autocomplete="off">
       <input type="hidden" name="do" value="login">
-      <label for="email">Email</label>
-      <input id="email" name="email" type="email" required autofocus
-             value="<?= htmlspecialchars((string)($_POST['email'] ?? '')) ?>">
-      <div style="height:12px"></div>
-      <label for="password">Password</label>
-      <input id="password" name="password" type="password" required>
-      <div class="row">
-        <button type="submit" <?= $busy > 0 ? 'disabled' : '' ?>>Login</button>
-        <a class="btn ghost" href="/">site</a>
-      </div>
+      <label class="field">
+        <span>Email</span>
+        <input name="email" type="email" required autofocus value="<?= htmlspecialchars((string)($_POST['email'] ?? '')) ?>">
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input name="password" type="password" required>
+      </label>
+      <button class="btn btn-primary btn-block" type="submit" <?= $busy > 0 ? 'disabled' : '' ?>>Log in</button>
     </form>
+
     <?php if ($busy > 0): ?>
       <p class="hint">Bohat zyada ghalat koshishein — <?= (int)$busy ?> second baad.</p>
     <?php endif; ?>
   </div>
+
+  <p class="tiny center"><a href="/">← landing page</a></p>
 </div>
 
 <?php else: ?>
 
-<div class="wrap">
-  <div class="top">
-    <h1>Admin</h1>
-    <span class="who"><?= htmlspecialchars($user['email']) ?></span>
-    <span class="spacer"></span>
-    <a class="btn ghost" href="/">site</a>
+<div class="shell" style="max-width:880px;padding-top:34px">
+
+  <div class="head">
+    <a class="brand" href="/"><span class="dot">C</span> Copyclass</a>
+    <span class="who">admin · <?= htmlspecialchars($user['email']) ?></span>
+    <span style="flex:1"></span>
+    <a class="btn btn-ghost btn-sm" href="/">site</a>
     <form method="post" style="margin:0">
       <input type="hidden" name="do" value="logout">
-      <button class="ghost" type="submit">Logout</button>
+      <button class="btn btn-ghost btn-sm" type="submit">Log out</button>
     </form>
   </div>
 
-  <div class="card">
+  <div class="panel">
     <h2>Status</h2>
     <div class="row" style="margin-top:0">
       <span id="s-backend" class="pill">backend…</span>
       <span id="s-cookie" class="pill">cookies…</span>
       <span id="s-ffmpeg" class="pill">ffmpeg…</span>
       <span id="s-php" class="pill">php…</span>
-      <button class="ghost" id="recheck" type="button">Re-check</button>
+      <button class="btn btn-ghost btn-sm" id="recheck" type="button">Re-check</button>
     </div>
-    <div class="kv" style="margin-top:14px">
+    <div class="kv">
       <div><div class="k">Cookie file</div><div class="v" id="k-file">—</div></div>
       <div><div class="k">Age</div><div class="v" id="k-age">—</div></div>
       <div><div class="k">Account</div><div class="v" id="k-user">—</div></div>
+      <div><div class="k">Visitors</div><div class="v" id="k-users">—</div></div>
     </div>
   </div>
 
-  <div class="card">
+  <div class="panel">
     <h2>Cookies</h2>
     <textarea id="cookies" spellcheck="false"
       placeholder="Skillshare cookies yahan paste karein — JSON export, Netscape cookies.txt, ya raw Cookie header"></textarea>
     <div class="row">
-      <button id="save" type="button">Save</button>
-      <button class="ghost" id="test" type="button">Test live</button>
-      <button class="danger" id="clear" type="button">Clear</button>
+      <button class="btn btn-primary" id="save" type="button">Save</button>
+      <button class="btn btn-ghost" id="test" type="button">Test live</button>
+      <button class="btn danger" id="clear" type="button">Clear</button>
       <span class="msg" id="cmsg"></span>
     </div>
     <p class="hint">
       Chrome: DevTools → Application → Cookies → skillshare.com → koi bhi request ka
-      <code>Cookie</code> header copy karein. Save ke baad "Test live" chala kar dekhein ke
+      <code>Cookie</code> header copy karein. Save ke baad <b>Test live</b> chala kar dekhein ke
       <b>logged in</b> aata hai.
     </p>
   </div>
 
-  <div class="card">
+  <div class="panel">
     <h2>Class tester</h2>
     <input id="url" type="text" spellcheck="false"
            placeholder="https://www.skillshare.com/en/classes/class-name/1234567890">
     <div class="row">
-      <button id="probe" type="button">Check link</button>
+      <button class="btn btn-primary" id="probe" type="button">Check link</button>
       <span class="msg" id="umsg"></span>
     </div>
     <div id="lessonBox" class="lessons" hidden></div>
@@ -212,6 +195,14 @@ $fresh = $user === null;
     return res.json();
   };
 
+  const fmtAge = (s) => {
+    if (s === null) return '—';
+    if (s < 90) return s + ' sec';
+    if (s < 5400) return Math.round(s / 60) + ' min';
+    if (s < 172800) return Math.round(s / 3600) + ' hours';
+    return Math.round(s / 86400) + ' days';
+  };
+
   async function status() {
     try {
       const d = await api('health');
@@ -220,7 +211,11 @@ $fresh = $user === null;
       be.className = 'pill ' + (d.backend === 'python' ? 'live' : 'warn');
 
       const ck = $('#s-cookie');
-      const map = { live: ['live', 'cookies live'], missing: ['warn', 'cookies nahi'], blocked: ['bad', 'cloudflare blocked'], guest: ['warn', 'guest session'], check: ['warn', 'check failed'], error: ['bad', 'probe error'] };
+      const map = {
+        live: ['live', 'cookies live'], missing: ['warn', 'cookies nahi'],
+        blocked: ['bad', 'cloudflare blocked'], guest: ['warn', 'guest session'],
+        check: ['warn', 'check failed'], error: ['bad', 'probe error'],
+      };
       const [cls, txt] = map[d.cookies] || ['warn', 'cookies: ' + d.cookies];
       ck.textContent = txt;
       ck.className = 'pill ' + cls;
@@ -234,18 +229,12 @@ $fresh = $user === null;
       $('#k-file').textContent = d.cookie_age === null ? 'nahi hai' : 'data/cookies.txt';
       $('#k-age').textContent = d.cookie_age === null ? '—' : fmtAge(d.cookie_age);
       $('#k-user').textContent = d.user || (d.cookies === 'live' ? 'logged in' : '—');
+      $('#k-users').textContent = d.users === undefined || d.users === null ? '—' : d.users;
     } catch (e) {
       $('#s-backend').textContent = 'server se baat nahi hui';
       $('#s-backend').className = 'pill bad';
     }
   }
-
-  const fmtAge = (s) => {
-    if (s < 90) return s + ' sec';
-    if (s < 5400) return Math.round(s / 60) + ' min';
-    if (s < 172800) return Math.round(s / 3600) + ' hours';
-    return Math.round(s / 86400) + ' days';
-  };
 
   $('#recheck').onclick = status;
 

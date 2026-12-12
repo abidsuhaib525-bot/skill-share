@@ -20,6 +20,7 @@ foreach ([DATA_DIR, CACHE_DIR] as $dir) {
 
 require APP_ROOT . '/app/Store.php';
 require APP_ROOT . '/app/Admin.php';
+require APP_ROOT . '/app/Users.php';
 require APP_ROOT . '/app/Http.php';
 require APP_ROOT . '/app/Resolver.php';
 require APP_ROOT . '/app/Downloader.php';

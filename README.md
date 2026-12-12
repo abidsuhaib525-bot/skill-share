@@ -9,6 +9,23 @@ Visitors never need a Skillshare account — the owner's cookies do the work.
 Cookie management lives behind a login at **`/admin`**. Visitors only ever see the
 class link box; they cannot read, replace or test the cookies.
 
+## Pages
+
+| URL | What it is | Auth |
+|---|---|---|
+| `/` | landing page — hero, how it works, features, player, FAQ | public |
+| `/login` · `/signup` | same page, two tabs; email + password | public |
+| `/app` | the product: paste a class link, watch, download | visitor account |
+| `/admin` | cookies, live test, status, class tester | owner only |
+| `/logout` | ends the visitor session | — |
+
+Routing is done by `router.php` so none of these need `.php` or a trailing slash.
+Pages are plain PHP, the design system is one stylesheet (`assets/ui.css`), and the
+app overrides it with `assets/app.css`; there is no build step.
+
+Accounts are stored in `data/users.json` as `password_hash()` verifiers. Every
+account uses the owner's Skillshare session, so a visitor never needs a plan.
+
 ## Admin (`/admin`)
 
 ```

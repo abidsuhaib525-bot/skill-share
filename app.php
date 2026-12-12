@@ -1,12 +1,20 @@
 <?php
 declare(strict_types=1);
+
+require __DIR__ . '/app/bootstrap.php';
+
+$user = Users::requirePage();
 ?>
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skillshare Downloader</title>
+<title>App · Copyclass</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/ui.css">
 <style>
   :root {
     --bg: #0f1115;
@@ -275,15 +283,30 @@ declare(strict_types=1);
   .player:fullscreen .phead, .player:-webkit-full-screen .phead, .player.fakefs .phead { flex: 0 0 auto; }
   .player.fakefs { position: fixed; inset: 0; z-index: 70; }
 </style>
+<link rel="stylesheet" href="/assets/app.css">
 </head>
-<body>
+<body class="ui">
+
+<header class="nav app-nav">
+  <div class="inner">
+    <a class="brand" href="/"><span class="dot">C</span> Copyclass</a>
+    <nav class="links">
+      <a href="/app">App</a>
+      <a href="/#how">How it works</a>
+      <a href="/#faq">FAQ</a>
+    </nav>
+    <span class="spacer"></span>
+    <span class="who"><i><?= htmlspecialchars(strtoupper(substr($user['name'] ?: $user['email'], 0, 1))) ?></i><?= htmlspecialchars($user['name']) ?></span>
+    <a class="btn btn-ghost btn-sm" href="/logout">Log out</a>
+  </div>
+</header>
+
 <div class="wrap">
-  <div style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap">
-    <div style="flex:1;min-width:240px">
-      <h1>Skillshare Downloader</h1>
-      <p class="sub">Class link paste karein — lessons browser mein dekh bhi sakte hain, download bhi.</p>
+  <div class="page-top">
+    <div>
+      <h1>Class link</h1>
+      <p class="sub">Skillshare class URL paste karein — lessons yahin dekhein, download bhi karein.</p>
     </div>
-    <a class="btn ghost" href="/admin" style="margin-top:2px">Admin</a>
   </div>
 
   <div class="card">

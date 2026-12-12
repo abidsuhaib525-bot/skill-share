@@ -5,12 +5,18 @@ require __DIR__ . '/app/bootstrap.php';
 
 $action = (string)($_GET['a'] ?? $_POST['a'] ?? 'health');
 
-// cookie management is the owner's alone; playback and downloads stay public
+// cookie management is the owner's alone
 const ADMIN_ONLY = ['cookie', 'cookie_test', 'cookie_clear'];
+
+// everything that spends the owner's session needs a signed-in visitor
+const USER_REQUIRED = ['class', 'resolve', 'meta', 'play', 'sub', 'dl'];
 
 try {
     if (in_array($action, ADMIN_ONLY, true)) {
         Admin::requireJson();
+    }
+    if (in_array($action, USER_REQUIRED, true)) {
+        Users::requireJson();
     }
 
     $http = http_client();
@@ -64,6 +70,7 @@ try {
                 'user'       => Admin::user() !== null ? $user : null,
                 'ffmpeg'     => Downloader::ffmpegPath() !== null,
                 'php'        => PHP_VERSION,
+                'users'      => Admin::user() !== null ? Users::count() : null,
             ]);
 
         case 'cookie':

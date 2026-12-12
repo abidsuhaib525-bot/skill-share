@@ -1,0 +1,181 @@
+/* ===========================================================
+   App page — light theme over the player's own dark styles.
+   Loaded after the inline <style>, so these win.
+   =========================================================== */
+
+:root {
+  --bg:       #f5faf7;
+  --panel:    #ffffff;
+  --panel2:   #ffffff;
+  --line:     #e0ebe4;
+  --text:     #061410;
+  --dim:      #5d7166;
+  --accent:   #00c56b;
+  --bad:      #d13a2f;
+  --warn:     #b0741a;
+}
+
+body.ui { background: var(--bg); color: var(--text); padding: 0 0 80px; }
+
+.wrap { max-width: 1100px; margin: 0 auto; padding: 30px 22px 0; }
+
+/* ---------- page head ---------- */
+
+.page-top { display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 20px; }
+.page-top h1 { font-size: clamp(1.7rem, 3vw, 2.3rem); letter-spacing: -.04em; font-weight: 800; margin: 0 0 6px; }
+.page-top .sub { color: var(--dim); font-size: .95rem; margin: 0; }
+.page-top .spacer { flex: 1; }
+
+/* ---------- cards ---------- */
+
+.card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+  padding: 20px; margin-bottom: 16px;
+  box-shadow: 0 1px 2px rgba(6, 20, 16, .04);
+}
+.card h2 {
+  margin: 0 0 14px; font-size: .74rem; text-transform: uppercase;
+  letter-spacing: .09em; color: var(--dim); font-weight: 800;
+}
+
+/* ---------- form controls ---------- */
+
+textarea, input[type=text], select {
+  background: #fff; color: var(--text);
+  border: 1px solid var(--line); border-radius: 12px;
+  padding: 11px 13px; font: inherit; font-size: .95rem; outline: none;
+  transition: border-color .14s, box-shadow .14s;
+}
+textarea { width: 100%; min-height: 92px; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 12.5px; }
+textarea:focus, input[type=text]:focus, select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(0, 197, 107, .13);
+}
+input[type=text] { width: 100%; height: 50px; font-size: .98rem; }
+select {
+  cursor: pointer; height: auto; padding: 9px 32px 9px 12px; line-height: 1.25;
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235d7166' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+}
+
+/* ---------- buttons ---------- */
+
+button, a.btn {
+  background: var(--accent); color: #03251a; border: 0; border-radius: 12px;
+  padding: 11px 20px; font: inherit; font-size: .92rem; font-weight: 800;
+  cursor: pointer; text-decoration: none; display: inline-block;
+  transition: background .14s, transform .1s, box-shadow .14s;
+}
+button:hover, a.btn:hover {
+  background: #00d474; text-decoration: none;
+  box-shadow: 0 8px 20px -10px rgba(0, 197, 107, .8);
+}
+button:active, a.btn:active { transform: translateY(1px); }
+button:disabled { opacity: .5; cursor: default; box-shadow: none; }
+button.ghost {
+  background: #fff; color: var(--text); font-weight: 700;
+  border: 1px solid var(--line);
+}
+button.ghost:hover { background: #f0f8f3; box-shadow: none; }
+
+/* ---------- pills + messages ---------- */
+
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #eff6f1; border: 1px solid var(--line);
+  border-radius: 999px; padding: 6px 12px; font-size: .8rem; font-weight: 700; color: var(--dim);
+}
+.pill.live { background: #e7fff2; border-color: rgba(0, 197, 107, .3); color: #0a7a45; }
+.pill.bad  { background: #fff1f0; border-color: #ffd7d3; color: #a8261c; }
+.pill.warn { background: #fff8e8; border-color: #ffe7bd; color: #8a5a12; }
+
+.msg { font-size: .85rem; font-weight: 600; color: var(--dim); }
+.msg.ok  { color: #0a7a45; }
+.msg.bad { color: #b0251b; }
+.msg.warn { color: #8a5a12; }
+.note { font-size: .78rem; font-weight: 600; color: #8a5a12; background: #fff8e8; border: 1px solid #ffe7bd; border-radius: 8px; padding: 6px 10px; }
+
+/* ---------- class header ---------- */
+
+.class-head { border-bottom: 1px solid var(--line); }
+.class-head img { background: #eef6f1; border-radius: 12px; }
+.class-title { font-size: 1.1rem; font-weight: 800; letter-spacing: -.02em; }
+.class-meta { color: var(--dim); }
+
+/* ---------- lesson grid ---------- */
+
+.grid { gap: 14px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+
+.lesson {
+  background: #fff; border: 1px solid var(--line); border-radius: 14px;
+  transition: border-color .16s, box-shadow .16s, transform .16s;
+}
+.lesson:hover { border-color: #c8e6d6; box-shadow: 0 14px 30px -22px rgba(6, 20, 16, .28); transform: translateY(-2px); }
+
+.thumb { background: #eef6f1; }
+.thumb .noimg { color: #b6ccc0; }
+.thumb .play span {
+  background: rgba(255, 255, 255, .94); border-color: #fff;
+  color: #061410; box-shadow: 0 6px 18px rgba(6, 20, 16, .22);
+}
+
+.badge { background: rgba(6, 20, 16, .78); color: #f2fff8; font-weight: 700; }
+.badge.rank { background: rgba(6, 20, 16, .6); }
+
+.lname { font-size: .9rem; font-weight: 700; line-height: 1.4; color: var(--text); }
+
+.lctr select { font-size: .78rem; padding: 8px 28px 8px 10px; background-position: right 9px center; }
+.lctr button.play-btn { padding: 10px 14px; font-size: .82rem; border-radius: 10px; }
+
+/* download stays secondary — one green action per card */
+.lctr a.btn {
+  padding: 10px 14px; font-size: .82rem; border-radius: 10px;
+  background: #fff; color: var(--text); border: 1px solid var(--line);
+}
+.lctr a.btn:hover { background: #f0f8f3; box-shadow: none; }
+
+.cc { background: #eff6f1; color: var(--dim); border: 1px solid var(--line); font-weight: 800; padding: 9px 11px; border-radius: 10px; }
+.cc:hover { color: var(--text); background: #e7f2eb; }
+.cc.on { background: #e7fff2; border-color: rgba(0, 197, 107, .34); color: #0a7a45; }
+
+.subs { color: var(--dim); }
+.subs a { color: #0a7a45; background: #eef9f2; border: 1px solid #dff2e7; }
+.subs a:hover { background: #e2f7ea; }
+.subs select { height: 30px; font-size: .74rem; padding: 2px 7px; }
+
+/* ---------- app nav ---------- */
+
+.app-nav { margin-bottom: 4px; }
+.app-nav .btn-sm { height: 38px; padding: 0 15px; font-size: .86rem; }
+.who {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .86rem; font-weight: 700; color: var(--ink-2);
+}
+.who i {
+  width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+  background: #e7fff2; color: #0a7a45; font-style: normal; font-size: .72rem; font-weight: 900;
+}
+.app-nav form { margin: 0; }
+
+/* status card row spacing on mobile */
+@media (max-width: 640px) {
+  .wrap { padding: 20px 16px 0; }
+  .page-top h1 { font-size: 1.6rem; }
+  .card { padding: 16px; }
+  .row { gap: 8px; }
+  .lctr a.btn, .lctr button.play-btn { padding: 9px 12px; }
+}
+
+/* ---------- player chrome stays dark inside the light page ---------- */
+
+#modal { background: #05080c; }
+#modal .player { color: #e7ecf3; }
+#modal .phead .t { color: #ffffff; font-weight: 700; }
+#modal .pmsg { color: #93a1b6; }
+#modal .pmsg.bad { color: #ff9d96; }
+#modal .pclose { color: #a9b6c8; }
+#modal .pclose:hover { color: #fff; }
+#modal a.btn { background: var(--green); color: #03251a; border: 0; font-weight: 800; }
+#modal a.btn:hover { background: #00d474; }
