@@ -10,7 +10,9 @@ if (-not $php) { throw 'php.exe not found. Install PHP 8.4 NTS with winget, or e
 $proj = $PSScriptRoot
 Write-Host "starting http://127.0.0.1:$Port  (docroot $proj)"
 
-# Several workers so one long video stream cannot freeze the rest of the app.
+# PHP_CLI_SERVER_WORKERS only forks on POSIX; on Windows this is a no-op and the
+# built-in server stays single-threaded. Playback streams straight from the CDN,
+# so only in-progress downloads hold the thread.
 $env:PHP_CLI_SERVER_WORKERS = '8'
-Start-Process $php -ArgumentList @('-S', "127.0.0.1:$Port", '-t', $proj) -WindowStyle Hidden -WorkingDirectory $proj
+Start-Process $php -ArgumentList @('-S', "127.0.0.1:$Port", '-t', $proj, (Join-Path $proj 'router.php')) -WindowStyle Hidden -WorkingDirectory $proj
 "open http://127.0.0.1:$Port"

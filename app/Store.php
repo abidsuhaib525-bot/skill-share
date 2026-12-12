@@ -30,6 +30,22 @@ final class Store
         return self::$config = $cfg;
     }
 
+    public static function saveConfig(array $cfg): void
+    {
+        $cfg['updated'] = gmdate('c');
+        @file_put_contents(CONFIG_FILE, json_encode($cfg, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX);
+        self::$config = $cfg;
+    }
+
+    public static function clearCookies(): void
+    {
+        @unlink(COOKIE_FILE);
+        if (defined('JAR_FILE')) {
+            @unlink(JAR_FILE);
+        }
+        self::forget('cookie_status');
+    }
+
     /**
      * Accepts either a raw "name=value; name2=value2" header or a Netscape
      * cookies.txt dump and rewrites both into data/cookies.txt.

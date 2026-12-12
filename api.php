@@ -5,7 +5,14 @@ require __DIR__ . '/app/bootstrap.php';
 
 $action = (string)($_GET['a'] ?? $_POST['a'] ?? 'health');
 
+// cookie management is the owner's alone; playback and downloads stay public
+const ADMIN_ONLY = ['cookie', 'cookie_test', 'cookie_clear'];
+
 try {
+    if (in_array($action, ADMIN_ONLY, true)) {
+        Admin::requireJson();
+    }
+
     $http = http_client();
     $resolver = new Resolver($http);
     $raw = file_get_contents('php://input') ?: '';
@@ -54,14 +61,57 @@ try {
                 'backend'    => $http->backend(),
                 'cookies'    => $status,
                 'cookie_age' => $cookieAt !== null ? time() - $cookieAt : null,
-                'user'       => $user,
+                'user'       => Admin::user() !== null ? $user : null,
                 'ffmpeg'     => Downloader::ffmpegPath() !== null,
                 'php'        => PHP_VERSION,
             ]);
 
         case 'cookie':
             $count = Store::saveCookies((string)($in['cookies'] ?? ''));
+            Store::forget('cookie_status');
             json_out(['ok' => true, 'cookies' => $count]);
+
+        case 'cookie_test':
+            if (Store::cookieUpdatedAt() === null) {
+                json_out(['ok' => true, 'cookies' => 'missing', 'user' => null, 'detail' => 'koi cookie file nahi']);
+            }
+
+            $probe = $http->get(
+                'https://www.skillshare.com/en/settings/profile',
+                ['Referer' => 'https://www.skillshare.com/'],
+                400 * 1024
+            );
+            $blocked = $probe['status'] === 403 || stripos($probe['body'], 'Just a moment') !== false;
+            $hasSession = (bool)preg_match('~(?:^|;\s*)skillshare_user_=~', Store::cookieHeader());
+            $account = null;
+            if (preg_match('~([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})~', urldecode(Store::cookieHeader()), $m)) {
+                $account = $m[1];
+            }
+
+            $state = 'check';
+            $detail = 'http ' . $probe['status'];
+            if ($blocked) {
+                $state = 'blocked';
+                $detail = 'cloudflare ne rok diya — thodi der baad try karein';
+            } elseif ($probe['status'] === 200 && $hasSession) {
+                $state = 'live';
+                $detail = 'logged in session mil gaya';
+            } elseif ($probe['status'] === 200) {
+                $state = 'guest';
+                $detail = 'skillshare_user_ cookie nahi mili — dobara copy karein';
+            }
+
+            json_out([
+                'ok'      => true,
+                'cookies' => $state,
+                'user'    => $account,
+                'detail'  => $detail,
+                'age'     => time() - (int)Store::cookieUpdatedAt(),
+            ]);
+
+        case 'cookie_clear':
+            Store::clearCookies();
+            json_out(['ok' => true, 'cookies' => 0]);
 
         case 'class':
         case 'resolve':

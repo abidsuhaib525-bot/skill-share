@@ -6,6 +6,37 @@ quality, and subtitles.
 
 Visitors never need a Skillshare account — the owner's cookies do the work.
 
+Cookie management lives behind a login at **`/admin`**. Visitors only ever see the
+class link box; they cannot read, replace or test the cookies.
+
+## Admin (`/admin`)
+
+```
+http://127.0.0.1:8090/admin
+```
+
+| Action | What it does |
+|---|---|
+| Login / Logout | owner-only, password hashed in `data/config.json` |
+| Status | TLS backend, cookie state, cookie age, logged-in account, ffmpeg, PHP |
+| Save | paste a raw `Cookie` header, JSON export, or Netscape `cookies.txt` |
+| Test live | hits the Skillshare profile page and reports `live` / `guest` / `blocked` |
+| Clear | deletes the cookie file (every visitor's player stops working) |
+| Class tester | paste a class link, see the lesson list and count before publishing |
+
+Details:
+
+- credentials are created on first run from the constants in `app/Admin.php`,
+  then only the **hash** is stored — the plain password is never written
+- session cookie is `HttpOnly` + `SameSite=Lax`, server-side, and expires after
+  8 idle hours
+- five wrong passwords from one IP pauses logins for 10 minutes
+- `api.php?a=cookie`, `cookie_test` and `cookie_clear` return **401** without a session;
+  `class`, `meta`, `play`, `sub` and `dl` stay public so the player works for visitors
+
+`router.php` is what makes `/admin` work on the PHP built-in server (`serve.ps1`
+passes it), so no `/admin/` trailing slash and no `.php` in the URL.
+
 ## What you get per lesson
 
 | Feature | Source | Needs ffmpeg |

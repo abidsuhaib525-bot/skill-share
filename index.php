@@ -278,8 +278,13 @@ declare(strict_types=1);
 </head>
 <body>
 <div class="wrap">
-  <h1>Skillshare Downloader</h1>
-  <p class="sub">Class link paste karein — lessons browser mein dekh bhi sakte hain, download bhi.</p>
+  <div style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap">
+    <div style="flex:1;min-width:240px">
+      <h1>Skillshare Downloader</h1>
+      <p class="sub">Class link paste karein — lessons browser mein dekh bhi sakte hain, download bhi.</p>
+    </div>
+    <a class="btn ghost" href="/admin" style="margin-top:2px">Admin</a>
+  </div>
 
   <div class="card">
     <h2>Status</h2>
@@ -292,16 +297,7 @@ declare(strict_types=1);
   </div>
 
   <div class="card">
-    <h2>1 · Cookies</h2>
-    <textarea id="cookies" placeholder="Skillshare cookies yahan paste karein — JSON export, Netscape cookies.txt, ya raw Cookie header"></textarea>
-    <div class="row">
-      <button id="save" type="button">Save cookies</button>
-      <span class="msg" id="saveMsg"></span>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>2 · Class link</h2>
+    <h2>Class link</h2>
     <input id="url" type="text" placeholder="https://www.skillshare.com/en/classes/class-name/1234567890" autocomplete="off">
     <div class="row">
       <button id="fetch" type="button">Fetch lessons</button>
@@ -401,7 +397,7 @@ declare(strict_types=1);
 
       const auth = $('#auth');
       if (d.cookies === 'live') {
-        auth.textContent = d.user ? 'logged in · ' + d.user : 'cookies live';
+        auth.textContent = 'server online';
         auth.className = 'pill live';
       } else if (d.cookies === 'missing') {
         auth.textContent = 'cookies nahi hain';
@@ -424,33 +420,6 @@ declare(strict_types=1);
       $('#engine').className = 'pill bad';
     }
   }
-
-  $('#save').onclick = async () => {
-    const raw = $('#cookies').value.trim();
-    if (!raw) return setMsg($('#saveMsg'), 'pehle cookies paste karein', 'bad');
-
-    $('#save').disabled = true;
-    setMsg($('#saveMsg'), 'save ho rahi hain…');
-    try {
-      const d = await (await fetch('api.php?a=cookie', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ cookies: raw }),
-      })).json();
-
-      if (d.ok) {
-        setMsg($('#saveMsg'), d.cookies + ' cookies save ho gayi', 'ok');
-        $('#cookies').value = '';
-        health();
-      } else {
-        setMsg($('#saveMsg'), d.error || 'save fail', 'bad');
-      }
-    } catch (e) {
-      setMsg($('#saveMsg'), 'network error', 'bad');
-    } finally {
-      $('#save').disabled = false;
-    }
-  };
 
   async function meta(sid) {
     if (metaCache.has(sid)) return metaCache.get(sid);

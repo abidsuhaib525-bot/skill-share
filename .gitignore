@@ -2,6 +2,7 @@
 data/cookies.txt
 data/jar.txt
 data/cache/
+data/admin_tries.json
 data/config.json
 *.log
 
