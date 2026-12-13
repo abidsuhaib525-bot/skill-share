@@ -117,40 +117,57 @@
     });
   }
 
-  /* ---------- reveal anything not handled below ---------- */
+  /* ---------- section reveals ---------- */
 
-  const handled = new WeakSet();
+  // Visibility never depends on ScrollTrigger: a plain observer adds `.in`,
+  // CSS owns the fade. GSAP is left to the hero, the splash and the parallax.
+  const revealables = [...document.querySelectorAll('.reveal, .feat, .step, .faq details')];
+  root.classList.add('js');
 
-  const batchReveal = (selector, opts = {}) => {
-    const items = gsap.utils.toArray(selector);
-    if (!items.length) return;
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      });
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
 
-    items.forEach((el) => {
-      handled.add(el);
+    revealables.forEach((el, i) => {
+      el.classList.add('rv');
+      el.style.transitionDelay = (i % 4) * 60 + 'ms';
+      io.observe(el);
+    });
+
+    // anything already on screen at load shows immediately — a timer, not a
+    // frame, so a throttled tab still paints its first screen
+    const inView = () => {
+      const vh = window.innerHeight;
+      revealables.forEach((el) => {
+        if (el.getBoundingClientRect().top < vh * 0.95) el.classList.add('in');
+      });
+    };
+    setTimeout(inView, 120);
+    requestAnimationFrame(inView);
+
+    // last resort: if nothing at all revealed, the page must not stay blank
+    setTimeout(() => {
+      if (revealables.some((el) => el.classList.contains('in'))) return;
+      revealables.forEach((el) => el.classList.add('in'));
+    }, 2600);
+  } else {
+    revealables.forEach((el) => el.classList.add('in'));
+  }
+
+  // a tab-bar jump can fly past a section faster than the observer settles
+  window.__ccReveal = () => {
+    const vh = window.innerHeight;
+    revealables.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < -140 || r.top > vh * 1.1) return;
       el.classList.add('in');
     });
-
-    ScrollTrigger.batch(items, {
-      start: 'top 88%',
-      once: true,
-      onEnter: (els) => gsap.to(els, {
-        opacity: 1,
-        y: 0,
-        duration: opts.duration || 0.8,
-        stagger: opts.stagger || 0.08,
-        ease: 'power3.out',
-        overwrite: true,
-      }),
-      onEnterBack: (els) => gsap.to(els, { opacity: 1, y: 0, duration: 0.4, overwrite: true }),
-    });
-
-    gsap.set(items, { opacity: 0, y: opts.y === undefined ? 24 : opts.y });
   };
-
-  batchReveal('.feat', { stagger: 0.07 });
-  batchReveal('.step', { stagger: 0.1 });
-  batchReveal('.faq details', { stagger: 0.06, y: 16 });
-  batchReveal('.reveal:not(.stats):not(.panel-shot):not(.band)', { stagger: 0.09 });
 
   /* ---------- named moments ---------- */
 
@@ -161,7 +178,6 @@
       start: 'top 85%',
       once: true,
       onEnter: () => {
-        gsap.from(stats.children, { y: 22, opacity: 0, duration: 0.65, stagger: 0.08, ease: 'power3.out' });
         stats.querySelectorAll('b').forEach((b) => {
           const raw = b.textContent.trim();
           const num = parseFloat(raw.replace(/[^\d.]/g, ''));
@@ -183,12 +199,6 @@
 
   const panelShot = document.querySelector('.panel-shot');
   if (panelShot) {
-    ScrollTrigger.create({
-      trigger: panelShot,
-      start: 'top 88%',
-      once: true,
-      onEnter: () => gsap.from(panelShot, { x: 42, opacity: 0, duration: 0.9, ease: 'power3.out' }),
-    });
     gsap.to(panelShot, {
       y: -22,
       ease: 'none',
@@ -198,13 +208,6 @@
 
   const band = document.querySelector('.band');
   if (band) {
-    gsap.from(band, {
-      scale: 0.955,
-      opacity: 0,
-      duration: 0.9,
-      ease: 'power3.out',
-      scrollTrigger: { trigger: band, start: 'top 86%', once: true },
-    });
     gsap.to(band.querySelector('h2'), {
       y: -14,
       ease: 'none',
@@ -221,18 +224,6 @@
       scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.6 },
     });
   }
-
-  // section headings glide in
-  gsap.utils.toArray('.section h2, .split h2, .faq').forEach((el) => {
-    if (handled.has(el)) return;
-    gsap.from(el, {
-      y: 26,
-      opacity: 0,
-      duration: 0.8,
-      ease: 'power3.out',
-      scrollTrigger: { trigger: el, start: 'top 90%', once: true },
-    });
-  });
 
   /* ---------- magnetic buttons ---------- */
 
@@ -264,6 +255,20 @@
       window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
     });
   });
+
+  /* ---------- reveal helper for programmatic jumps ---------- */
+
+  // A tab-bar tap can land far below the fold in one smooth jump; the batch
+  // triggers are not guaranteed to have fired for content that flew past.
+  window.__ccReveal = () => {
+    const vh = window.innerHeight;
+    document.querySelectorAll('.feat, .step, .faq details, .reveal, .panel-shot, .stats, .band, .section h2, .split h2')
+      .forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < -120 || r.top > vh * 1.15) return;
+        gsap.set(el, { opacity: 1, y: 0, overwrite: true });
+      });
+  };
 
   window.addEventListener('load', () => { if (ScrollTrigger) ScrollTrigger.refresh(); });
 })();

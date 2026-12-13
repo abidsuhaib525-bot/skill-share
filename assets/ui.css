@@ -480,6 +480,14 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
 /* ---------- motion ---------- */
 
+/* observer-driven reveals: hidden only while JS is alive to bring them back */
+.rv { transition: opacity .62s cubic-bezier(.2,.7,.2,1), transform .62s cubic-bezier(.2,.7,.2,1); }
+.js .rv { opacity: 0; transform: translateY(18px); }
+.js .rv.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .js .rv { opacity: 1; transform: none; transition: none; }
+}
+
 /* hidden only once JS confirms it can reveal them again */
 .js .reveal { opacity: 0; transform: translateY(14px); transition: opacity .55s cubic-bezier(.2, .7, .2, 1), transform .55s cubic-bezier(.2, .7, .2, 1); }
 .js .reveal.in { opacity: 1; transform: none; }

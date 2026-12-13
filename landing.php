@@ -17,6 +17,7 @@ $logged = $user !== null;
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/ui.css">
+<link rel="stylesheet" href="/assets/meniscus.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23061410'/><circle cx='16' cy='16' r='7' fill='%2300ff84'/></svg>">
 </head>
 <body class="ui">
@@ -54,7 +55,7 @@ $logged = $user !== null;
 
 <main>
 
-  <section class="hero">
+  <section class="hero" id="top">
     <canvas id="gl" aria-hidden="true"></canvas>
     <div class="shell inner">
       <div>
@@ -300,6 +301,59 @@ $logged = $user !== null;
     </div>
   </div>
 </footer>
+
+<nav id="tabbar" class="mn-dock" aria-label="Sections"></nav>
+
+<script src="/assets/meniscus.js"></script>
+<script>
+(() => {
+  const dock = document.getElementById('tabbar');
+  if (!dock || !window.Meniscus) return;
+
+  const sections = [
+    { id: 'top',      label: 'Top',      accent: '#00ff84', icon: Meniscus.DEFAULT_ITEMS[0].icon },
+    { id: 'how',      label: 'How',      accent: '#7ef0b0', icon: Meniscus.DEFAULT_ITEMS[1].icon },
+    { id: 'features', label: 'Features', accent: '#00c56b', icon: Meniscus.DEFAULT_ITEMS[2].icon },
+    { id: 'player',   label: 'Player',   accent: '#5ff0a8', icon: Meniscus.DEFAULT_ITEMS[3].icon },
+    { id: 'faq',      label: 'FAQ',      accent: '#b9ffd6', icon: Meniscus.DEFAULT_ITEMS[4].icon },
+  ];
+
+  const nodes = sections.map((s) => document.getElementById(s.id)).filter(Boolean);
+  if (nodes.length !== sections.length) return;
+
+  const bar = Meniscus.mount(dock, {
+    items: sections,
+    value: 0,
+    onChange: (i) => {
+      const el = nodes[i];
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY - 64;
+      const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
+      window.__ccReveal?.();
+      setTimeout(() => window.__ccReveal?.(), smooth ? 620 : 60);
+    },
+  });
+
+  // the bead follows the page, not just the finger
+  let queued = false;
+  const sync = () => {
+    queued = false;
+    const y = window.scrollY + 140;
+    let active = 0;
+    nodes.forEach((el, i) => {
+      if (el.offsetTop <= y) active = i;
+    });
+    bar.set(active);
+  };
+  addEventListener('scroll', () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(sync);
+  }, { passive: true });
+  sync();
+})();
+</script>
 
 <script src="/assets/vendor/gsap.min.js"></script>
 <script src="/assets/vendor/ScrollTrigger.min.js"></script>

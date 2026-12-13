@@ -35,6 +35,28 @@ Everything degrades: no WebGL → the canvas hides, no GSAP → the splash is re
 background tab → intro skipped (rAF is throttled there), and a 5.2s safety timer force-completes
 the intro if the ticker ever stalls.
 
+### Meniscus tab bar
+
+`assets/meniscus.js` + `assets/meniscus.css` — the liquid bottom tab bar, ported vanilla
+from the React original so it runs with no bundle step. The selected tab is a bead; the bar's
+top edge is a liquid surface that dips beneath it. The dip is one parametric socket cut into a
+single SVG path (shoulder arc, bowl arc, shoulder arc) so it leans into the direction of travel
+and stretches with speed. One critically damped spring drives it: no overshoot, no wobble.
+The bead can be dragged; taps, drags and arrow keys all select.
+
+```js
+const bar = Meniscus.mount(document.getElementById('tabbar'), {
+  items: [{ label: 'Top', icon: '<path .../>', accent: '#00ff84' }, ...],
+  value: 0,
+  height: 70,
+  onChange: (i) => {},
+});
+bar.set(2);   // move the bead without firing onChange
+```
+
+On the landing page it is the mobile nav (hidden at 861px and up, where the top nav is visible
+again), and its selection follows the scroll position, not just the finger.
+
 Routing is done by `router.php` so none of these need `.php` or a trailing slash.
 Pages are plain PHP, the design system is one stylesheet (`assets/ui.css`), and the
 app overrides it with `assets/app.css`; there is no build step.
