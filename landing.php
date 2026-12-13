@@ -36,12 +36,7 @@ $logged = $user !== null;
 <header class="nav">
   <div class="inner">
     <a class="brand" href="/"><span class="dot">C</span> Copyclass</a>
-    <nav class="links">
-      <a href="#how">How it works</a>
-      <a href="#features">Features</a>
-      <a href="#player">Player</a>
-      <a href="#faq">FAQ</a>
-    </nav>
+    <div class="mn-top-slot"><nav id="tabbar-top" aria-label="Sections"></nav></div>
     <span class="spacer"></span>
     <?php if ($logged): ?>
       <a class="btn btn-ghost btn-sm" href="/app"><?= htmlspecialchars($user['name']) ?></a>
@@ -307,44 +302,78 @@ $logged = $user !== null;
 <script src="/assets/meniscus.js"></script>
 <script>
 (() => {
-  const dock = document.getElementById('tabbar');
-  if (!dock || !window.Meniscus) return;
+  if (!window.Meniscus) return;
+  const D = Meniscus.DEFAULT_ITEMS;
 
   const sections = [
-    { id: 'top',      label: 'Top',      accent: '#00ff84', icon: Meniscus.DEFAULT_ITEMS[0].icon },
-    { id: 'how',      label: 'How',      accent: '#7ef0b0', icon: Meniscus.DEFAULT_ITEMS[1].icon },
-    { id: 'features', label: 'Features', accent: '#00c56b', icon: Meniscus.DEFAULT_ITEMS[2].icon },
-    { id: 'player',   label: 'Player',   accent: '#5ff0a8', icon: Meniscus.DEFAULT_ITEMS[3].icon },
-    { id: 'faq',      label: 'FAQ',      accent: '#b9ffd6', icon: Meniscus.DEFAULT_ITEMS[4].icon },
+    { id: 'top',      label: 'Top',          short: 'Top',          accent: '#00f07e', icon: D[0].icon },
+    { id: 'how',      label: 'How it works', short: 'How',          accent: '#00df76', icon: D[1].icon },
+    { id: 'features', label: 'Features',     short: 'Features',     accent: '#00c56b', icon: D[2].icon },
+    { id: 'player',   label: 'Player',       short: 'Player',       accent: '#22d67d', icon: D[3].icon },
+    { id: 'faq',      label: 'FAQ',          short: 'FAQ',          accent: '#00cd6a', icon: D[4].icon },
   ];
 
-  const nodes = sections.map((s) => document.getElementById(s.id)).filter(Boolean);
-  if (nodes.length !== sections.length) return;
+  const nodes = sections.map((s) => document.getElementById(s.id));
+  if (nodes.some((n) => !n)) return;
 
-  const bar = Meniscus.mount(dock, {
-    items: sections,
-    value: 0,
-    onChange: (i) => {
-      const el = nodes[i];
-      if (!el) return;
-      const top = el.getBoundingClientRect().top + window.scrollY - 64;
-      const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-      window.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
-      window.__ccReveal?.();
-      setTimeout(() => window.__ccReveal?.(), smooth ? 620 : 60);
-    },
-  });
+  const smooth = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const go = (i) => {
+    const el = nodes[i];
+    if (!el) return;
+    const navH = document.querySelector('.nav')?.offsetHeight || 64;
+    const top = el.getBoundingClientRect().top + window.scrollY - navH;
+    window.scrollTo({ top: Math.max(0, top), behavior: smooth() ? 'smooth' : 'auto' });
+    window.__ccReveal?.();
+    setTimeout(() => window.__ccReveal?.(), smooth() ? 620 : 60);
+  };
+
+  const bars = [];
+
+  // a bar may be showing a subset of the sections, so remember its offset
+  const tracked = [];
+
+  // bottom bar — phones: five short tabs
+  const dock = document.getElementById('tabbar');
+  if (dock) {
+    bars.push(Meniscus.mount(dock, {
+      items: sections.map((s) => ({ label: s.short, icon: s.icon, accent: s.accent })),
+      value: 0,
+      height: 70,
+      onChange: go,
+    }));
+    tracked.push({ bar: bars[bars.length - 1], offset: 0 });
+  }
+
+  // top bar — the site's own nav, wearing the liquid surface
+  const top = document.getElementById('tabbar-top');
+  if (top) {
+    bars.push(Meniscus.mount(top, {
+      items: sections.slice(1).map((s) => ({ label: s.label, icon: s.icon, accent: s.accent })),
+      value: 0,
+      height: 46,
+      bead: 30,
+      gap: 5,
+      flip: true,
+      inline: true,
+      stiffness: 210,
+      ariaLabel: 'Sections',
+      // index 0 of this bar is section 1 of the page
+      onChange: (i) => go(i + 1),
+    }));
+    tracked.push({ bar: bars[bars.length - 1], offset: 1 });
+  }
 
   // the bead follows the page, not just the finger
   let queued = false;
   const sync = () => {
     queued = false;
-    const y = window.scrollY + 140;
+    const y = window.scrollY + 150;
     let active = 0;
     nodes.forEach((el, i) => {
       if (el.offsetTop <= y) active = i;
     });
-    bar.set(active);
+    tracked.forEach(({ bar, offset }) => bar.set(Math.max(0, active - offset)));
   };
   addEventListener('scroll', () => {
     if (queued) return;

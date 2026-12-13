@@ -37,12 +37,12 @@ the intro if the ticker ever stalls.
 
 ### Meniscus tab bar
 
-`assets/meniscus.js` + `assets/meniscus.css` — the liquid bottom tab bar, ported vanilla
-from the React original so it runs with no bundle step. The selected tab is a bead; the bar's
-top edge is a liquid surface that dips beneath it. The dip is one parametric socket cut into a
-single SVG path (shoulder arc, bowl arc, shoulder arc) so it leans into the direction of travel
-and stretches with speed. One critically damped spring drives it: no overshoot, no wobble.
-The bead can be dragged; taps, drags and arrow keys all select.
+`assets/meniscus.js` + `assets/meniscus.css` — the liquid tab bar, ported vanilla from the
+React original so it runs with no bundle step. The selected tab is a bead; the bar's edge is a
+liquid surface that dips beneath it. The dip is one parametric socket cut into a single SVG path
+(shoulder arc, bowl arc, shoulder arc) so it leans into the direction of travel and stretches
+with speed. One critically damped spring drives it: no overshoot, no wobble. The bead can be
+dragged; taps, drags and arrow keys all select.
 
 ```js
 const bar = Meniscus.mount(document.getElementById('tabbar'), {
@@ -54,8 +54,21 @@ const bar = Meniscus.mount(document.getElementById('tabbar'), {
 bar.set(2);   // move the bead without firing onChange
 ```
 
-On the landing page it is the mobile nav (hidden at 861px and up, where the top nav is visible
-again), and its selection follows the scroll position, not just the finger.
+Two placements ship. On phones the bar is the site's nav — fixed to the bottom, five short tabs
+(Top · How · Features · Player · FAQ), hidden from 861px up. On desktop the same bar sits **in
+the header**, between the brand and the auth buttons, with `flip: true` so the liquid surface is
+its bottom edge and the bead hangs under the active link as a drop.
+
+```js
+Meniscus.mount(el, { ..., height: 46, bead: 30, gap: 5, flip: true, inline: true, stiffness: 210 });
+```
+
+- `bead` — fixed bead diameter in px (otherwise it is derived from the bar height).
+- `gap` — clearance between bead and socket; how far the surface wraps around it.
+- `flip` — mirror the geometry vertically, so the surface (and the drop) is the bottom edge.
+- `inline` — lay the bar out in the page instead of pinning it; tabs become icon + label in a row.
+
+Either way the bead follows the scroll position through a scrollspy, not just the finger.
 
 Routing is done by `router.php` so none of these need `.php` or a trailing slash.
 Pages are plain PHP, the design system is one stylesheet (`assets/ui.css`), and the

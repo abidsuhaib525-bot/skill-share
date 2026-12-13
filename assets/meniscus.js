@@ -80,6 +80,10 @@
       liquid: 1,
       height: 70,
       ariaLabel: 'Sections',
+      flip: false,
+      inline: false,
+      bead: 0,
+      gap: 11,
       onChange: null,
     }, options);
 
@@ -97,7 +101,10 @@
 
     /* ---------- markup ---------- */
 
+    dock.classList.add('mn-dock');
     dock.style.height = o.height + 'px';
+    if (o.flip) dock.classList.add('mn-flip');
+    if (o.inline) dock.classList.add('mn-inline');
 
     dock.innerHTML = `
       <span class="mn-ground" aria-hidden="true"></span>
@@ -114,7 +121,9 @@
             <stop offset="1" stop-color="#b9d9c7" stop-opacity=".9"/>
           </linearGradient>
         </defs>
-        <path class="mn-path" fill="url(#${uid}-plate)" stroke="url(#${uid}-rim)" stroke-width="1"/>
+        <g class="mn-mirror">
+          <path class="mn-path" fill="url(#${uid}-plate)" stroke="url(#${uid}-rim)" stroke-width="1"/>
+        </g>
       </svg>
       <span class="mn-bead" aria-hidden="true"></span>
       <div class="mn-tabs" role="tablist"></div>`;
@@ -235,18 +244,22 @@
       geo.H = H;
       geo.R = clamp(H * 0.2, 13, 20);
 
-      let D = Math.min(H * 0.68, geo.span * 0.78);
+      let D = o.bead || Math.min(H * 0.68, geo.span * 0.78);
       const room = geo.slots[0] - geo.R - 6;
       for (let i = 0; i < 3; i++) {
-        const hw = reach(D * 0.26, D / 2 + 11, 0);
+        const hw = reach(D * 0.26, D / 2 + o.gap, 0);
         if (hw <= room) break;
         D *= room / hw;
       }
-      geo.D = Math.max(Math.round(D), 30);
+      geo.D = Math.max(Math.round(D), 24);
       geo.S = geo.D * 0.26;
-      geo.RB = geo.D / 2 + 11;
+      geo.RB = geo.D / 2 + o.gap;
 
       svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const mirrorGroup = dock.querySelector('.mn-mirror');
+      if (mirrorGroup) {
+        mirrorGroup.setAttribute('transform', o.flip ? `translate(0,${H}) scale(1,-1)` : 'translate(0,0)');
+      }
       dock.style.setProperty('--mn-bead', `${geo.D}px`);
       dock.style.setProperty('--mn-rise', `${(H / 2).toFixed(1)}px`);
       dock.style.setProperty('--mn-r', `${geo.R.toFixed(1)}px`);
