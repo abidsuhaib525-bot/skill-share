@@ -57,22 +57,34 @@ bar.set(2);   // move the bead without firing onChange
 Two placements ship. On phones the bar is the site's nav — fixed to the bottom, five short tabs
 (Home · How · Features · Player · FAQ), hidden from 1024px up. On desktop the same bar sits
 **centred in the header**, with the brand on one side and the auth buttons on the other. It uses
-`flip: true`, so the liquid surface is its bottom edge: the bead hangs under the active link as a
-drop, and that link's icon rides down into it — the same gesture as the phone bar, mirrored. The
-bead tracks the icon, not the tab box, so it always sits under the glyph it belongs to.
+`flip: true`, so the liquid surface is its bottom edge and the bead hangs under the active
+link as a drop. The row is words only; the active link's glyph lives inside the bead, so a tab
+never carries two things at once and the bead is what moves.
 
 ```js
-Meniscus.mount(el, { ..., height: 46, bead: 30, gap: 5, flip: true, inline: true, stiffness: 210 });
+Meniscus.mount(el, { ..., height: 46, bead: 34, gap: 3, drop: 9, flip: true, inline: true, stiffness: 210 });
 ```
 
 - `bead` — fixed bead diameter in px (otherwise it is derived from the bar height).
 - `gap` — clearance between bead and socket; how far the surface wraps around it.
+- `drop` — how far the bead hangs past the liquid edge, in px. The socket is cut to match, so
+  the surface only bites the part of the bead that is really inside the plate. `0` centres the
+  bead on the edge (the phone bar); `9` keeps the desktop labels clear of it.
 - `flip` — mirror the geometry vertically, so the surface (and the drop) is the bottom edge.
-- `inline` — lay the bar out in the page instead of pinning it; tabs become icon + label in a row,
-  the bead follows each tab's icon, and the icon drops into the bead when selected.
+- `inline` — lay the bar out in the page instead of pinning it; tabs become a centred word
+  row, the bead follows each tab's centre and carries that tab's icon inside it.
 
 Either way the bead follows the scroll position through a scrollspy, not just the finger.
 
+**A tap moves the bar and the page as one gesture.** The page is tweened by hand, frame by frame
+(ease-in-out, so a long jump neither launches nor stops with a lurch), with the stylesheet's
+`scroll-behavior: smooth` suspended for the ride; every frame also places the bead, so it walks
+alongside the content instead of springing to the destination first. An `onChange` handler that
+returns `true` takes that job over: `bar.rideTo(i, progress)` and `bar.rideEnd()`.
+The scrollspy stays out of the way until the jump lands, and the wheel or a touch hands control
+back to the reader immediately.
+
+---
 Routing is done by `router.php` so none of these need `.php` or a trailing slash.
 Pages are plain PHP, the design system is one stylesheet (`assets/ui.css`), and the
 app overrides it with `assets/app.css`; there is no build step.

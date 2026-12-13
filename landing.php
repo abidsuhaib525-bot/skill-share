@@ -318,14 +318,72 @@ $logged = $user !== null;
 
   const smooth = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // a tap picks the section; the scrollspy keeps its hands off until the page
+  // gets there, otherwise the bead is dragged backwards through every section
+  let hold = 0;
+  let holdY = 0;
+  let glideRaf = 0;
+
+  /* our own glide: the browser's scroll-behavior:smooth is asynchronous, so a
+     second call mid-flight queues behind the first and the page arrives in a
+     jolt. One frame-by-frame tween, always interruptible by the wheel. */
+  const glide = (target, instant, to) => {
+    cancelAnimationFrame(glideRaf);
+    const from = window.scrollY;
+    const delta = target - from;
+    // the bead is walked along with the page, never ahead of it
+    const ride = (p) => { if (to !== undefined) bars.forEach((b) => b.rideTo(to, p)); };
+    const land = () => {
+      document.documentElement.style.scrollBehavior = '';
+      bars.forEach((b) => b.rideEnd());
+      hold = 0;
+    };
+    if (instant || Math.abs(delta) < 2) {
+      window.scrollTo({ top: target, behavior: 'instant' });
+      ride(1);
+      land();
+      return;
+    }
+    // the stylesheet asks for smooth, and a smooth scrollTo started every
+    // frame turns the tween into a queue of half-finished scrolls — the jolt
+    document.documentElement.style.scrollBehavior = 'auto';
+    const dur = Math.min(720, 300 + Math.abs(delta) * 0.2);
+    const t0 = performance.now();
+    // ease-in-out: an ease-out launches at full speed, which is the lurch a
+    // long jump gives; this one starts and stops gently on both ends
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const step = (now) => {
+      const p = Math.min((now - t0) / dur, 1);
+      const e = ease(p);
+      window.scrollTo({ top: Math.round(from + delta * e), behavior: 'instant' });
+      ride(e);
+      if (p < 1) glideRaf = requestAnimationFrame(step);
+      else land();
+    };
+    glideRaf = requestAnimationFrame(step);
+  };
+
+  const takeOver = () => {
+    cancelAnimationFrame(glideRaf);
+    document.documentElement.style.scrollBehavior = '';
+    bars.forEach((b) => b.rideEnd());
+    hold = 0;
+  };
+  addEventListener('wheel', takeOver, { passive: true });
+  addEventListener('touchstart', takeOver, { passive: true });
+
   const go = (i) => {
     const el = nodes[i];
     if (!el) return;
     const navH = document.querySelector('.nav')?.offsetHeight || 64;
-    const top = el.getBoundingClientRect().top + window.scrollY - navH + (i === 0 ? 0 : 4);
-    window.scrollTo({ top: Math.max(0, top), behavior: smooth() ? 'smooth' : 'auto' });
+    const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - navH + (i === 0 ? 0 : 4));
+    holdY = top;
+    hold = performance.now() + 1400;
+    bars.forEach((b) => b.rideTo(i, 0));
+    glide(top, !smooth(), i);
     window.__ccReveal?.();
-    setTimeout(() => window.__ccReveal?.(), smooth() ? 620 : 60);
+    setTimeout(() => window.__ccReveal?.(), smooth() ? 560 : 60);
+    return true;
   };
 
   const bars = [];
@@ -349,7 +407,8 @@ $logged = $user !== null;
       value: 0,
       height: 46,
       bead: 34,
-      gap: 9,
+      gap: 3,
+      drop: 9,
       flip: true,
       inline: true,
       stiffness: 210,
@@ -362,6 +421,8 @@ $logged = $user !== null;
   let queued = false;
   const sync = () => {
     queued = false;
+    // let go as soon as the jump has landed; the timer is only a backstop
+    if (performance.now() < hold && Math.abs(window.scrollY - holdY) > 4) return;
     const y = window.scrollY + 150;
     let active = 0;
     nodes.forEach((el, i) => {

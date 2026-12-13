@@ -138,6 +138,10 @@
 
 .mn-dock.mn-flip .mn-bead { top: 100%; }
 
+/* the desktop bar hangs the bead further out, so only its top cap is in the
+   plate and the labels keep their room */
+.mn-dock.mn-inline.mn-flip .mn-bead { top: calc(100% + var(--mn-drop, 0px)); }
+
 .mn-dock.mn-inline {
   position: relative;
   left: auto;
@@ -173,10 +177,10 @@
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
   height: 38px;
   margin-block: 4px;
-  padding: 0 clamp(10px, .95vw, 16px);
+  padding: 0 clamp(12px, 1.15vw, 18px);
   border-radius: 11px;
   font-size: clamp(.8rem, .78vw, .88rem);
   font-weight: 600;
@@ -192,7 +196,9 @@
 
 .mn-dock.mn-inline .mn-tab[aria-selected="true"] {
   color: #04160f;
-  font-weight: 800;
+  /* faux bold: same metrics, so the row never shifts under the finger */
+  -webkit-text-stroke: .34px currentColor;
+  paint-order: stroke fill;
 }
 
 .mn-dock.mn-inline .mn-tab:focus-visible {
@@ -208,14 +214,20 @@
   transition: opacity .16s ease;
 }
 
-/* flipped + inline: the bead hangs under the bar, so the icon it belongs to
-   rides down into it — same gesture as the phone bar, opposite direction */
-.mn-dock.mn-inline.mn-flip .mn-icon {
-  transform: translateY(calc(var(--mn-t) * var(--mn-rise)));
-  transition: opacity .16s ease, color .16s ease;
+/* the active glyph lives inside the bead and travels with it */
+.mn-dock.mn-inline .mn-bead {
+  display: grid;
+  place-items: center;
+  color: #04160f;
 }
 
-.mn-dock.mn-inline .mn-tab[aria-selected="true"] .mn-icon { color: #04160f; }
+.mn-dock.mn-inline .mn-bead-icon {
+  width: 17px;
+  height: 17px;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(255, 255, 255, .45));
+}
 
 .mn-dock.mn-inline .mn-tab:hover .mn-icon { opacity: .9; }
 .mn-dock.mn-inline .mn-tab[aria-selected="true"] .mn-icon { opacity: 1; }

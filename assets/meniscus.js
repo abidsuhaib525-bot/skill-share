@@ -84,6 +84,8 @@
       inline: false,
       bead: 0,
       gap: 11,
+      // how far past the liquid edge the bead hangs; 0 keeps it centred on the edge
+      drop: 0,
       onChange: null,
     }, options);
 
@@ -126,7 +128,9 @@
           <path class="mn-path" fill="url(#${uid}-plate)" stroke="url(#${uid}-rim)" stroke-width="1"/>
         </g>
       </svg>
-      <span class="mn-bead" aria-hidden="true"></span>
+      <span class="mn-bead" aria-hidden="true">${o.inline ?
+        `<svg class="mn-bead-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" ` +
+        `stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${items[index].icon}</svg>` : ''}</span>
       <div class="mn-tabs" role="tablist"></div>`;
 
     const pathEl = dock.querySelector('.mn-path');
@@ -144,9 +148,11 @@
       b.setAttribute('aria-selected', String(i === index));
       b.tabIndex = i === index ? 0 : -1;
       b.style.setProperty('--mn-accent', it.accent);
-      b.innerHTML =
+      // a horizontal bar has no room for both a glyph and a label, so the
+      // glyph lives in the bead and the row is just words
+      b.innerHTML = (o.inline ? '' :
         `<svg viewBox="0 0 24 24" class="mn-icon" fill="none" stroke="currentColor" ` +
-        `stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${it.icon}</svg>` +
+        `stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${it.icon}</svg>`) +
         `<span class="mn-label">${it.label}</span>`;
       tabsEl.append(b);
       return b;
@@ -217,7 +223,28 @@
       sim.raf = requestAnimationFrame(loop);
     };
 
+    // while the page itself is gliding, the bead is not sprung to the finish
+    // early — it is placed frame by frame, so bar and content move as one
+    let rideFromX = null;
+
+    const rideTo = (to, p) => {
+      if (!geo.slots.length || !geo.W) return;
+      if (rideFromX === null) rideFromX = sim.x;
+      const dest = geo.slots[clamp(to | 0, 0, geo.slots.length - 1)];
+      const nx = rideFromX + (dest - rideFromX) * clamp(p, 0, 1);
+      if (sim.raf) cancelAnimationFrame(sim.raf);
+      sim.raf = 0;
+      sim.v = (nx - sim.x) * 60;
+      sim.x = sim.target = nx;
+      paint();
+    };
+
+    const rideEnd = () => {
+      rideFromX = null;
+    };
+
     const jumpTo = (to, animate) => {
+      rideFromX = null;
       sim.target = to;
       if (!animate || (reduce() && !sim.dragging)) {
         sim.x = to;
@@ -237,8 +264,7 @@
       if (W < 40 || H < 30) return false;
 
       geo.slots = buttons.map((b) => {
-        const icon = o.inline ? b.querySelector('.mn-icon') : null;
-        const br = (icon || b).getBoundingClientRect();
+        const br = b.getBoundingClientRect();
         return br.left - r.left + br.width / 2;
       });
       geo.span = geo.slots.length > 1 ? geo.slots[1] - geo.slots[0] : W;
@@ -259,7 +285,9 @@
       }
       geo.D = Math.max(Math.round(D), 24);
       geo.S = geo.D * 0.26;
-      geo.RB = geo.D / 2 + o.gap;
+      // the bowl has to hold only the part of the bead that sits inside the
+      // plate, so a bead that hangs lower needs a shallower bite
+      geo.RB = Math.max(6, geo.D / 2 - o.drop + o.gap);
 
       svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
       const mirrorGroup = dock.querySelector('.mn-mirror');
@@ -267,6 +295,7 @@
         mirrorGroup.setAttribute('transform', o.flip ? `translate(0,${H}) scale(1,-1)` : 'translate(0,0)');
       }
       dock.style.setProperty('--mn-bead', `${geo.D}px`);
+      dock.style.setProperty('--mn-drop', `${o.drop}px`);
       dock.style.setProperty('--mn-rise', `${(H / 2).toFixed(1)}px`);
       dock.style.setProperty('--mn-r', `${geo.R.toFixed(1)}px`);
       return true;
@@ -287,16 +316,21 @@
 
     /* ---------- selection ---------- */
 
+    const beadIcon = dock.querySelector('.mn-bead-icon');
+
     const select = (i, focus) => {
       const n = (i + items.length) % items.length;
       const changed = n !== index;
       index = n;
+      if (beadIcon && changed) beadIcon.innerHTML = items[n].icon;
       buttons.forEach((b, bi) => {
         b.setAttribute('aria-selected', String(bi === n));
         b.tabIndex = bi === n ? 0 : -1;
       });
-      jumpTo(geo.slots[n], true);
-      if (changed) o.onChange?.(n);
+      // a handler that returns true says "I will walk the bead there myself",
+      // so it is not sprung ahead of the content
+      const driven = changed && o.onChange?.(n) === true;
+      if (!driven) jumpTo(geo.slots[n], true);
       if (focus) buttons[n].focus();
     };
 
@@ -368,10 +402,14 @@
     ro.observe(dock);
 
     return {
+      rideTo,
+      rideEnd,
       set(next, animate = true) {
         const n = clamp(next | 0, 0, items.length - 1);
         if (n === index) return;
         index = n;
+        rideFromX = null;
+        if (beadIcon) beadIcon.innerHTML = items[n].icon;
         buttons.forEach((b, bi) => {
           b.setAttribute('aria-selected', String(bi === n));
           b.tabIndex = bi === n ? 0 : -1;
