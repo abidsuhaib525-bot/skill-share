@@ -59,6 +59,7 @@ $signup = $mode === 'signup';
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/ui.css">
+<link rel="stylesheet" href="/assets/scrollfx.css?v=1">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23061410'/><circle cx='16' cy='16' r='7' fill='%2300ff84'/></svg>">
 </head>
 <body class="ui">
@@ -139,5 +140,6 @@ $signup = $mode === 'signup';
 
 <script src="/assets/vendor/gsap.min.js"></script>
 <script src="/assets/pagefx.js"></script>
+<script src="/assets/scrollfx.js?v=1"></script>
 </body>
 </html>

@@ -124,8 +124,13 @@
   const revealables = [...document.querySelectorAll('.reveal, .feat, .step, .faq details')];
   root.classList.add('js');
 
+  let ioFired = false;
+
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((entries) => {
+      // the first delivery proves the observer works, even when every entry
+      // says "not intersecting" — which is exactly a landing page at the top
+      ioFired = true;
       entries.forEach((e) => {
         if (!e.isIntersecting) return;
         e.target.classList.add('in');
@@ -150,9 +155,12 @@
     setTimeout(inView, 120);
     requestAnimationFrame(inView);
 
-    // last resort: if nothing at all revealed, the page must not stay blank
+    // last resort: only when the observer never delivered a single entry.
+    // Reading "is anything revealed" instead would fire on any page whose
+    // first revealable sits below the fold, and would reveal the whole page
+    // before the reader ever scrolled to it.
     setTimeout(() => {
-      if (revealables.some((el) => el.classList.contains('in'))) return;
+      if (ioFired) return;
       revealables.forEach((el) => el.classList.add('in'));
     }, 2600);
   } else {

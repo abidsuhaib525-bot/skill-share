@@ -119,6 +119,37 @@ wordmark.
 - The newsletter form was dropped (there is no backend for it); the column is a `Start free →`
   CTA to `/signup` instead.
 
+### Scroll + hover motion
+
+`assets/scrollfx.js` + `assets/scrollfx.css` — the second motion layer. It never owns visibility:
+`motion.js` keeps the `.rv` / `.in` contract, this file only chooses *how* each block arrives.
+
+| Effect | Where |
+|---|---|
+| direction + stagger (`data-fx`, `--fx-d`) | `.step`, `.feat`, `.faq details`, `.stats > div`, `.checklist li`, `.menu-row` |
+| word-by-word heading masks (`.wsplit`) | every `.h2` in a section |
+| pointer spotlight (`.fx-spot`) | feature and step cards, the player panel |
+| glyph spring (`.fx-ico`) | feature icons, step numbers |
+| magnetic `.btn-primary` + shine sweep | hero CTA, header CTA |
+| scroll parallax (`.fx-par`) | the hero app mock |
+
+- Text nodes are split only, so `<span class="hl">` and `<br>` inside a heading survive the word mask.
+- Everything is gated on `(hover: hover) and (pointer: fine)` (no spotlight or magnets on touch) and on
+  `prefers-reduced-motion` (no transforms, no masks, no shine — content is simply present).
+- The tab bar's jump calls `window.__ccScrollFx()` next to `__ccReveal()`, so a 2000px glide does not
+  fly past a heading that never got its reveal.
+
+```bash
+assets/scrollfx.js   # variants, word masks, pointer effects, parallax
+assets/scrollfx.css  # the same, as CSS: .rv[data-fx], .w-word, .fx-spot, .btn-primary::after
+```
+
+**One fix rode along:** the old reveal fallback was "if nothing is revealed after 2.6s, reveal
+everything". On this landing page the first revealable sits below the fold, so it fired on every
+load and every scroll reveal was already spent before the reader arrived. It now checks whether
+the observer ever delivered an entry (`ioFired`), which is the thing it was actually trying to
+detect — and scroll reveals play for real.
+
 ---
 Routing is done by `router.php` so none of these need `.php` or a trailing slash.
 Pages are plain PHP, the design system is one stylesheet (`assets/ui.css`), and the
