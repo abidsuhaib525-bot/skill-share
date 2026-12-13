@@ -7,7 +7,7 @@ $user = Users::current();
 $logged = $user !== null;
 ?>
 <!doctype html>
-<html lang="en">
+<html lang="en" class="is-loading">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,6 +20,17 @@ $logged = $user !== null;
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23061410'/><circle cx='16' cy='16' r='7' fill='%2300ff84'/></svg>">
 </head>
 <body class="ui">
+
+<div id="splash" aria-hidden="true">
+  <div class="sp-panel mint"></div>
+  <div class="sp-panel"></div>
+  <div class="sp-inner">
+    <div class="sp-mark">C</div>
+    <div class="sp-word">Copyclass</div>
+    <div class="sp-bar"><i></i></div>
+  </div>
+</div>
+<div id="scrollbar" aria-hidden="true"></div>
 
 <header class="nav">
   <div class="inner">
@@ -44,22 +55,23 @@ $logged = $user !== null;
 <main>
 
   <section class="hero">
+    <canvas id="gl" aria-hidden="true"></canvas>
     <div class="shell inner">
       <div>
-        <span class="eyebrow"><i></i> Skillshare · HD · subtitles</span>
-        <h1 class="display">Class ka link.<br>Poora <span class="hl">course</span>.</h1>
-        <p class="lede">
+        <span class="eyebrow" data-hero><i></i> Skillshare · HD · subtitles</span>
+        <h1 class="display" data-split>Class ka link.<br>Poora <span class="hl">course</span>.</h1>
+        <p class="lede" data-hero>
           Skillshare ka koi class kholna ho? Link paste karein aur poora course
           yahin chala kar dekhein ya download kar lein — HD quality, har language ke
           subtitles. Koi Skillshare plan nahi chahiye.
         </p>
-        <div class="cta">
+        <div class="cta" data-hero>
           <a class="btn btn-primary btn-lg" href="<?= $logged ? '/app' : '/signup' ?>">
             <?= $logged ? 'Open the app' : 'Start free' ?>
           </a>
           <a class="btn btn-ghost btn-lg" href="#how">Dekhein kaise chalta hai</a>
         </div>
-        <div class="trust">
+        <div class="trust" data-hero>
           <span><b>1</b> link</span>
           <span>·</span>
           <span><b>27</b> lessons ek click mein</span>
@@ -289,35 +301,10 @@ $logged = $user !== null;
   </div>
 </footer>
 
-<script>
-(() => {
-  const items = [...document.querySelectorAll('.reveal')];
-  const show = (el) => el.classList.add('in');
-
-  if (!('IntersectionObserver' in window)) {
-    items.forEach(show);
-    return;
-  }
-
-  document.documentElement.classList.add('js');
-
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
-      if (!e.isIntersecting) return;
-      show(e.target);
-      io.unobserve(e.target);
-    });
-  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-
-  items.forEach((el, i) => {
-    el.style.transitionDelay = Math.min(i % 4, 3) * 55 + 'ms';
-    io.observe(el);
-  });
-
-  // safety net: never leave a section invisible if the observer stays quiet
-  setTimeout(() => items.forEach(show), 1500);
-})();
-</script>
+<script src="/assets/vendor/gsap.min.js"></script>
+<script src="/assets/vendor/ScrollTrigger.min.js"></script>
+<script src="/assets/webgl.js"></script>
+<script src="/assets/motion.js"></script>
 
 </body>
 </html>

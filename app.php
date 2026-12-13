@@ -301,7 +301,7 @@ $user = Users::requirePage();
   </div>
 </header>
 
-<div class="wrap">
+<div class="wrap app-shell">
   <div class="page-top">
     <div>
       <h1>Class link</h1>
@@ -390,6 +390,8 @@ $user = Users::requirePage();
   </div>
 </div>
 
+<script src="/assets/vendor/gsap.min.js"></script>
+<script src="/assets/pagefx.js"></script>
 <script>
 (() => {
   const $ = (s) => document.querySelector(s);

@@ -137,5 +137,7 @@ $signup = $mode === 'signup';
   </main>
 </div>
 
+<script src="/assets/vendor/gsap.min.js"></script>
+<script src="/assets/pagefx.js"></script>
 </body>
 </html>

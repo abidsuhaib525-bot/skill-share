@@ -19,6 +19,22 @@ class link box; they cannot read, replace or test the cookies.
 | `/admin` | cookies, live test, status, class tester | owner only |
 | `/logout` | ends the visitor session | — |
 
+## Motion
+
+The landing page is a WebGL + GSAP build, all of it vendored — no CDN, no build step:
+
+| File | Role |
+|---|---|
+| `assets/vendor/gsap.min.js` · `ScrollTrigger.min.js` | animation runtime (3.12.5, checked in) |
+| `assets/webgl.js` | hand-written fragment shader for the hero — domain-warped mint noise, pointer light, scroll parallax |
+| `assets/motion.js` | splash screen, masked headline, scroll choreography, count-ups, magnetic buttons |
+| `assets/pagefx.js` | short entrance for `/login` and `/app` |
+
+Everything degrades: no WebGL → the canvas hides, no GSAP → the splash is removed and every
+`.reveal` is shown, `prefers-reduced-motion` → static page with no splash and no scroll bar,
+background tab → intro skipped (rAF is throttled there), and a 5.2s safety timer force-completes
+the intro if the ticker ever stalls.
+
 Routing is done by `router.php` so none of these need `.php` or a trailing slash.
 Pages are plain PHP, the design system is one stylesheet (`assets/ui.css`), and the
 app overrides it with `assets/app.css`; there is no build step.
