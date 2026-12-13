@@ -113,12 +113,13 @@
           <linearGradient id="${uid}-plate" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#ffffff"/>
             <stop offset=".62" stop-color="#f7fbf8"/>
-            <stop offset="1" stop-color="#e6f2ea"/>
+            <stop offset=".58" stop-color="#f6fbf8"/>
+            <stop offset="1" stop-color="#ddefe6"/>
           </linearGradient>
           <linearGradient id="${uid}-rim" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#ffffff" stop-opacity="1"/>
-            <stop offset=".55" stop-color="#cfe6d9" stop-opacity=".9"/>
-            <stop offset="1" stop-color="#b9d9c7" stop-opacity=".9"/>
+            <stop offset=".5" stop-color="#c8e2d4" stop-opacity=".95"/>
+            <stop offset="1" stop-color="#a3cdb8" stop-opacity="1"/>
           </linearGradient>
         </defs>
         <g class="mn-mirror">
@@ -236,7 +237,8 @@
       if (W < 40 || H < 30) return false;
 
       geo.slots = buttons.map((b) => {
-        const br = b.getBoundingClientRect();
+        const icon = o.inline ? b.querySelector('.mn-icon') : null;
+        const br = (icon || b).getBoundingClientRect();
         return br.left - r.left + br.width / 2;
       });
       geo.span = geo.slots.length > 1 ? geo.slots[1] - geo.slots[0] : W;
@@ -245,11 +247,15 @@
       geo.R = clamp(H * 0.2, 13, 20);
 
       let D = o.bead || Math.min(H * 0.68, geo.span * 0.78);
+      // shrink only when the diameter was derived: an explicit bead is a
+      // design decision, and its socket shoulders clamp on their own
       const room = geo.slots[0] - geo.R - 6;
-      for (let i = 0; i < 3; i++) {
-        const hw = reach(D * 0.26, D / 2 + o.gap, 0);
-        if (hw <= room) break;
-        D *= room / hw;
+      if (!o.bead) {
+        for (let i = 0; i < 3; i++) {
+          const hw = reach(D * 0.26, D / 2 + o.gap, 0);
+          if (hw <= room || room < 8) break;
+          D *= room / hw;
+        }
       }
       geo.D = Math.max(Math.round(D), 24);
       geo.S = geo.D * 0.26;

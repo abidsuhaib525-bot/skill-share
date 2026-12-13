@@ -55,9 +55,11 @@ bar.set(2);   // move the bead without firing onChange
 ```
 
 Two placements ship. On phones the bar is the site's nav — fixed to the bottom, five short tabs
-(Top · How · Features · Player · FAQ), hidden from 861px up. On desktop the same bar sits **in
-the header**, between the brand and the auth buttons, with `flip: true` so the liquid surface is
-its bottom edge and the bead hangs under the active link as a drop.
+(Home · How · Features · Player · FAQ), hidden from 1024px up. On desktop the same bar sits
+**centred in the header**, with the brand on one side and the auth buttons on the other. It uses
+`flip: true`, so the liquid surface is its bottom edge: the bead hangs under the active link as a
+drop, and that link's icon rides down into it — the same gesture as the phone bar, mirrored. The
+bead tracks the icon, not the tab box, so it always sits under the glyph it belongs to.
 
 ```js
 Meniscus.mount(el, { ..., height: 46, bead: 30, gap: 5, flip: true, inline: true, stiffness: 210 });
@@ -66,7 +68,8 @@ Meniscus.mount(el, { ..., height: 46, bead: 30, gap: 5, flip: true, inline: true
 - `bead` — fixed bead diameter in px (otherwise it is derived from the bar height).
 - `gap` — clearance between bead and socket; how far the surface wraps around it.
 - `flip` — mirror the geometry vertically, so the surface (and the drop) is the bottom edge.
-- `inline` — lay the bar out in the page instead of pinning it; tabs become icon + label in a row.
+- `inline` — lay the bar out in the page instead of pinning it; tabs become icon + label in a row,
+  the bead follows each tab's icon, and the icon drops into the bead when selected.
 
 Either way the bead follows the scroll position through a scrollspy, not just the finger.
 

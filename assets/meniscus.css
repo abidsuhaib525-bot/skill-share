@@ -117,11 +117,11 @@
 }
 
 /* the floating bar only earns its place where the top nav has collapsed */
-@media (min-width: 861px) {
+@media (min-width: 1024px) {
   .mn-dock:not(.mn-inline) { display: none; }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1023px) {
   body.ui { padding-bottom: 96px; }
   .foot { margin-bottom: 8px; }
 }
@@ -157,7 +157,7 @@
 
 .mn-dock.mn-inline .mn-svg {
   overflow: visible;
-  filter: drop-shadow(0 4px 8px rgba(6, 20, 16, .13)) drop-shadow(0 14px 22px rgba(6, 20, 16, .07));
+  filter: drop-shadow(0 5px 9px rgba(6, 20, 16, .16)) drop-shadow(0 16px 26px rgba(6, 20, 16, .08));
 }
 
 .mn-dock.mn-inline .mn-tabs {
@@ -165,7 +165,7 @@
   inset: auto;
   height: 100%;
   width: max-content;
-  padding-inline: 6px;
+  padding-inline: 26px;
   gap: 1px;
 }
 
@@ -176,7 +176,7 @@
   gap: 7px;
   height: 38px;
   margin-block: 4px;
-  padding: 0 clamp(8px, .85vw, 14px);
+  padding: 0 clamp(10px, .95vw, 16px);
   border-radius: 11px;
   font-size: clamp(.8rem, .78vw, .88rem);
   font-weight: 600;
@@ -203,11 +203,19 @@
   position: static;
   width: 17px;
   height: 17px;
-  transform: none;
   color: currentColor;
   opacity: .7;
   transition: opacity .16s ease;
 }
+
+/* flipped + inline: the bead hangs under the bar, so the icon it belongs to
+   rides down into it — same gesture as the phone bar, opposite direction */
+.mn-dock.mn-inline.mn-flip .mn-icon {
+  transform: translateY(calc(var(--mn-t) * var(--mn-rise)));
+  transition: opacity .16s ease, color .16s ease;
+}
+
+.mn-dock.mn-inline .mn-tab[aria-selected="true"] .mn-icon { color: #04160f; }
 
 .mn-dock.mn-inline .mn-tab:hover .mn-icon { opacity: .9; }
 .mn-dock.mn-inline .mn-tab[aria-selected="true"] .mn-icon { opacity: 1; }
@@ -226,11 +234,17 @@
 
 /* one bar per screen size */
 .mn-top-slot { display: none; }
-@media (min-width: 861px) {
-  /* the drop has to land inside the header, not on its hairline */
-  .mn-top-slot { display: block; margin-left: 14px; align-self: center; transform: translateY(-5px); }
-  .nav .inner { height: 88px; }
+@media (min-width: 1024px) {
+  /* the bar is centred in the header, brand and buttons sit either side of it */
+  .nav .inner { height: 90px; position: relative; }
+  .mn-top-slot {
+    display: block;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, calc(-50% - 4px));
+  }
 }
-@media (max-width: 860px) {
+@media (max-width: 1023px) {
   .mn-top-slot { display: none; }
 }

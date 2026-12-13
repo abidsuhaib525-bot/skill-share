@@ -306,11 +306,11 @@ $logged = $user !== null;
   const D = Meniscus.DEFAULT_ITEMS;
 
   const sections = [
-    { id: 'top',      label: 'Top',          short: 'Top',          accent: '#00f07e', icon: D[0].icon },
-    { id: 'how',      label: 'How it works', short: 'How',          accent: '#00df76', icon: D[1].icon },
-    { id: 'features', label: 'Features',     short: 'Features',     accent: '#00c56b', icon: D[2].icon },
-    { id: 'player',   label: 'Player',       short: 'Player',       accent: '#22d67d', icon: D[3].icon },
-    { id: 'faq',      label: 'FAQ',          short: 'FAQ',          accent: '#00cd6a', icon: D[4].icon },
+    { id: 'top',      label: 'Home',         short: 'Home',     accent: '#00f07e', icon: D[0].icon },
+    { id: 'how',      label: 'How it works', short: 'How',      accent: '#00df76', icon: D[1].icon },
+    { id: 'features', label: 'Features',     short: 'Features', accent: '#00c56b', icon: D[2].icon },
+    { id: 'player',   label: 'Player',       short: 'Player',   accent: '#22d67d', icon: D[3].icon },
+    { id: 'faq',      label: 'FAQ',          short: 'FAQ',      accent: '#00cd6a', icon: D[4].icon },
   ];
 
   const nodes = sections.map((s) => document.getElementById(s.id));
@@ -322,16 +322,13 @@ $logged = $user !== null;
     const el = nodes[i];
     if (!el) return;
     const navH = document.querySelector('.nav')?.offsetHeight || 64;
-    const top = el.getBoundingClientRect().top + window.scrollY - navH;
+    const top = el.getBoundingClientRect().top + window.scrollY - navH + (i === 0 ? 0 : 4);
     window.scrollTo({ top: Math.max(0, top), behavior: smooth() ? 'smooth' : 'auto' });
     window.__ccReveal?.();
     setTimeout(() => window.__ccReveal?.(), smooth() ? 620 : 60);
   };
 
   const bars = [];
-
-  // a bar may be showing a subset of the sections, so remember its offset
-  const tracked = [];
 
   // bottom bar — phones: five short tabs
   const dock = document.getElementById('tabbar');
@@ -342,26 +339,23 @@ $logged = $user !== null;
       height: 70,
       onChange: go,
     }));
-    tracked.push({ bar: bars[bars.length - 1], offset: 0 });
   }
 
   // top bar — the site's own nav, wearing the liquid surface
   const top = document.getElementById('tabbar-top');
   if (top) {
     bars.push(Meniscus.mount(top, {
-      items: sections.slice(1).map((s) => ({ label: s.label, icon: s.icon, accent: s.accent })),
+      items: sections.map((s) => ({ label: s.label, icon: s.icon, accent: s.accent })),
       value: 0,
       height: 46,
-      bead: 30,
-      gap: 5,
+      bead: 34,
+      gap: 9,
       flip: true,
       inline: true,
       stiffness: 210,
       ariaLabel: 'Sections',
-      // index 0 of this bar is section 1 of the page
-      onChange: (i) => go(i + 1),
+      onChange: go,
     }));
-    tracked.push({ bar: bars[bars.length - 1], offset: 1 });
   }
 
   // the bead follows the page, not just the finger
@@ -373,7 +367,7 @@ $logged = $user !== null;
     nodes.forEach((el, i) => {
       if (el.offsetTop <= y) active = i;
     });
-    tracked.forEach(({ bar, offset }) => bar.set(Math.max(0, active - offset)));
+    bars.forEach((b) => b.set(active));
   };
   addEventListener('scroll', () => {
     if (queued) return;
