@@ -18,6 +18,7 @@ $logged = $user !== null;
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/ui.css">
 <link rel="stylesheet" href="/assets/meniscus.css">
+<link rel="stylesheet" href="/assets/glassfooter.css?v=9">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23061410'/><circle cx='16' cy='16' r='7' fill='%2300ff84'/></svg>">
 </head>
 <body class="ui">
@@ -281,21 +282,9 @@ $logged = $user !== null;
 
 </main>
 
-<footer class="foot">
-  <div class="inner">
-    <div>
-      <a class="brand" href="/"><span class="dot">C</span> Copyclass</a>
-      <p class="tiny" style="margin-top:8px">Personal use. Apni classes, apni marzi.</p>
-    </div>
-    <div class="row-c tiny">
-      <a href="#how">How it works</a>
-      <a href="#features">Features</a>
-      <a href="#faq">FAQ</a>
-      <a href="/login">Log in</a>
-      <a href="/admin">Admin</a>
-    </div>
-  </div>
-</footer>
+<section class="ft-stage">
+  <div id="glass-footer"></div>
+</section>
 
 <nav id="tabbar" class="mn-dock" aria-label="Sections"></nav>
 
@@ -443,6 +432,7 @@ $logged = $user !== null;
 <script src="/assets/vendor/ScrollTrigger.min.js"></script>
 <script src="/assets/webgl.js"></script>
 <script src="/assets/motion.js"></script>
+<script type="module" src="/assets/glassfooter.js?v=13"></script>
 
 </body>
 </html>

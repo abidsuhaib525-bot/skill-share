@@ -84,6 +84,41 @@ returns `true` takes that job over: `bar.rideTo(i, progress)` and `bar.rideEnd()
 The scrollspy stays out of the way until the jump lands, and the wheel or a touch hands control
 back to the reader immediately.
 
+### Liquid glass footer
+
+`assets/glassfooter.js` + `assets/glassfooter.css` — the landing-page footer, ported vanilla
+from a React original. A frosted glass plate on a painted mint gradient, elastic edges that bend
+toward the pointer, a lens that follows it, click ripples, and a real three.js extruded glass
+wordmark.
+
+```html
+<section class="ft-stage"><div id="glass-footer"></div></section>
+<script type="module" src="/assets/glassfooter.js"></script>
+```
+
+| File | Role |
+|---|---|
+| `assets/vendor/three.module.min.js` | three.js r160 core, checked in |
+| `assets/vendor/FontLoader.js` · `TextGeometry.js` | patched imports to point at the vendored core |
+| `assets/fonts/helvetiker-bold.typeface.json` | the wordmark font |
+| `assets/glassfooter.css` | `.ft-stage` backdrop, the `lgwf` / `g-*` glass system, container queries |
+
+- The plate edge is one SVG path (rounded rect, sampled into cubic segments) rebuilt every frame
+  from four damped edge springs — the bend follows the pointer's distance to each side.
+- Rim refraction is an SVG `feDisplacementMap` fed by a painted displacement surface, applied as a
+  `--glass-refraction` custom property; it is opt-in per element and only put on the link panel.
+- The wordmark measures its own bounding box, centres on it, and fits the camera to that box, so
+  the same code reads correctly at 1120px and at 358px. `TextGeometry` in this build reads
+  `height`, not `depth` — passing `depth` silently falls back to 50 and shreds the letters.
+- No photo, no external asset: the backdrop is a canvas-painted gradient, reused as the
+  PMREM environment for the glass material, so there is nothing to CORS and nothing to fetch.
+- GSAP is **not** required. Entrance stagger, letter lean and the content reveal are hand-rolled
+  with `requestAnimationFrame`, so the footer still moves if `gsap.min.js` never loads.
+- `prefers-reduced-motion` drops the lean, the springs and the entrance; letters still render
+  statically. No WebGL or no font → a plain text wordmark in the same type.
+- The newsletter form was dropped (there is no backend for it); the column is a `Start free →`
+  CTA to `/signup` instead.
+
 ---
 Routing is done by `router.php` so none of these need `.php` or a trailing slash.
 Pages are plain PHP, the design system is one stylesheet (`assets/ui.css`), and the
