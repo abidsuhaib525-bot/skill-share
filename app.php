@@ -13,8 +13,8 @@ $user = Users::requirePage();
 <title>App · Copyclass</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/ui.css">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/ui.css?v=3">
 <style>
   :root {
     --bg: #0f1115;
@@ -283,7 +283,7 @@ $user = Users::requirePage();
   .player:fullscreen .phead, .player:-webkit-full-screen .phead, .player.fakefs .phead { flex: 0 0 auto; }
   .player.fakefs { position: fixed; inset: 0; z-index: 70; }
 </style>
-<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/app.css?v=2">
 </head>
 <body class="ui">
 

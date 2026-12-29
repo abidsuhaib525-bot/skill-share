@@ -19,15 +19,27 @@ class link box; they cannot read, replace or test the cookies.
 | `/admin` | cookies, live test, status, class tester | owner only |
 | `/logout` | ends the visitor session | — |
 
+## Design system — Green Room
+
+One system across landing, auth, app and admin, defined at the top of `assets/ui.css`:
+
+- **Colour** — paper white, forest ink (`#07150f`), one electric mint signal (`#00ff84`) and a deep green for text (`#07713f`). Dark sections use the same ink as surface. Every literal lives in `:root`.
+- **Type** — Bricolage Grotesque for display and headings (tight tracking, optical size), Manrope for body and UI, a system mono for chips and code. Loaded from Google Fonts on every page.
+- **Shape** — 20/26px radii, pill buttons, flat paper. No glow orbs, no background shader on the landing page; depth comes from borders, one hard mint offset behind the hero player (`.stage::before`) and soft shadows.
+- **Landing sections** — hero + interactive player preview · ledger stats · three numbered steps · bento features (two wide interactive cards: quality pin and subtitle pick) · dark player panel · two-column FAQ · big-type CTA · liquid glass footer.
+- **Hero player preview (`#demo`)** — a working mini player in the hero: play/pause preview with a ticking progress bar, a Quality panel (Auto · 1080p → 240p) and a Subtitles panel (Off · Roman Urdu · English · Deutsch · Español · Français). Picking an option updates the player and closes the panel, the same behaviour as the real `/app` player. Feature cards `#fq` and `#fs` repeat the quality pin and subtitle pick as chips.
+- Names of the transition version: `.tag` / `.eyebrow` tracked-caps pills are gone; the section headings carry the word-mask reveal and the copy stays short.
+
 ## Motion
 
-The landing page is a WebGL + GSAP build, all of it vendored — no CDN, no build step:
+The landing page is a GSAP + CSS motion build, all of it vendored — no CDN, no build step:
 
 | File | Role |
 |---|---|
 | `assets/vendor/gsap.min.js` · `ScrollTrigger.min.js` | animation runtime (3.12.5, checked in) |
-| `assets/webgl.js` | hand-written fragment shader for the hero — domain-warped mint noise, pointer light, scroll parallax |
 | `assets/motion.js` | splash screen, masked headline, scroll choreography, count-ups, magnetic buttons |
+| `assets/scrollfx.js` + `.css` | direction/stagger reveals, heading word masks, pointer spotlight, card lift, button shine, hero parallax |
+| `assets/webgl.js` | optional fragment shader (not loaded by the landing page in the Green Room design; kept for reuse) |
 | `assets/pagefx.js` | short entrance for `/login` and `/app` |
 
 Everything degrades: no WebGL → the canvas hides, no GSAP → the splash is removed and every
@@ -131,7 +143,7 @@ wordmark.
 | pointer spotlight (`.fx-spot`) | feature and step cards, the player panel |
 | glyph spring (`.fx-ico`) | feature icons, step numbers |
 | magnetic `.btn-primary` + shine sweep | hero CTA, header CTA |
-| scroll parallax (`.fx-par`) | the hero app mock |
+| scroll parallax (`.fx-par`) | the hero player mock |
 
 - Text nodes are split only, so `<span class="hl">` and `<br>` inside a heading survive the word mask.
 - Everything is gated on `(hover: hover) and (pointer: fine)` (no spotlight or magnets on touch) and on

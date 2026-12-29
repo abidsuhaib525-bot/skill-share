@@ -43,8 +43,8 @@ $fresh = $user === null;
 <title><?= $fresh ? 'Admin login' : 'Admin' ?> · Copyclass</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/ui.css">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/ui.css?v=3">
 <style>
   body.ui { background: var(--wash); padding: 0 0 70px; }
   .shell.narrow { max-width: 420px; padding-top: 9vh; }

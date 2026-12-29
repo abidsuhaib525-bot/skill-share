@@ -57,9 +57,9 @@ $signup = $mode === 'signup';
 <title><?= $signup ? 'Sign up' : 'Log in' ?> · Copyclass</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/ui.css">
-<link rel="stylesheet" href="/assets/scrollfx.css?v=3">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/ui.css?v=3">
+<link rel="stylesheet" href="/assets/scrollfx.css?v=4">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23061410'/><circle cx='16' cy='16' r='7' fill='%2300ff84'/></svg>">
 </head>
 <body class="ui">
@@ -79,7 +79,7 @@ $signup = $mode === 'signup';
       </div>
     </div>
 
-    <p class="tiny" style="color:#7f9489">Personal use · apni classes, apni marzi</p>
+    <p class="tiny" style="color:var(--on-dark-muted)">Personal use · apni classes, apni marzi</p>
   </aside>
 
   <main class="form-side">
@@ -140,6 +140,6 @@ $signup = $mode === 'signup';
 
 <script src="/assets/vendor/gsap.min.js"></script>
 <script src="/assets/pagefx.js"></script>
-<script src="/assets/scrollfx.js?v=1"></script>
+<script src="/assets/scrollfx.js?v=4"></script>
 </body>
 </html>
