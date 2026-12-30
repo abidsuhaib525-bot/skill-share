@@ -45,6 +45,8 @@ def main():
     p.add_argument("--headers", default="{}")
     p.add_argument("--timeout", type=int, default=40)
     p.add_argument("--allow-status", action="store_true")
+    p.add_argument("--method", default="GET")
+    p.add_argument("--data-file", default="")
     args = p.parse_args()
 
     try:
@@ -61,15 +63,31 @@ def main():
 
     result = {"ok": False}
     try:
-        resp = cr.get(
-            args.url,
-            impersonate=args.impersonate,
-            cookies=load_netscape(args.cookies),
-            headers=headers,
-            timeout=args.timeout,
-            allow_redirects=True,
-            verify=True,
-        )
+        data = None
+        if args.data_file:
+            with open(args.data_file, "r", encoding="utf-8") as fh:
+                data = fh.read()
+        if args.method.upper() == "POST":
+            resp = cr.post(
+                args.url,
+                impersonate=args.impersonate,
+                cookies=load_netscape(args.cookies),
+                headers=headers,
+                data=data or "",
+                timeout=args.timeout,
+                allow_redirects=True,
+                verify=True,
+            )
+        else:
+            resp = cr.get(
+                args.url,
+                impersonate=args.impersonate,
+                cookies=load_netscape(args.cookies),
+                headers=headers,
+                timeout=args.timeout,
+                allow_redirects=True,
+                verify=True,
+            )
         body = resp.text
         truncated = len(body) > args.max_bytes
         result = {

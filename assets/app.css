@@ -206,6 +206,26 @@ body.ui {
   font-weight: 700;
 }
 .app-shell .lesson a.btn:hover { background: var(--wash); border-color: var(--ink); }
+.lacts { flex-wrap: wrap; }
+.lacts .res {
+  flex: 1 1 100%; height: 32px !important; padding: 0 10px !important;
+  font-size: .74rem !important; background: transparent !important;
+  color: var(--green-ink) !important; border-style: dashed !important;
+}
+.lacts .res:hover { background: var(--wash) !important; border-style: solid !important; }
+
+.dl-row { gap: 10px; }
+.app-shell .dl-row select { height: 42px; font-size: .86rem; font-weight: 600; }
+.app-shell .dl-row #gq { flex: 0 1 200px; }
+.app-shell .dl-row #allMode { flex: 0 1 250px; }
+.app-shell .dl-row #all { height: 42px; padding: 0 18px; font-size: .86rem; }
+.app-shell .dl-row .msg { min-height: 0; }
+@media (max-width: 640px) {
+  .app-shell .dl-row #gq,
+  .app-shell .dl-row #allMode { flex: 1 1 140px; min-width: 0; }
+  .app-shell .dl-row #all { flex: 1 1 100%; }
+  .app-shell .dl-row .msg { flex: 1 1 100%; }
+}
 
 .subs {
   display: flex; flex-wrap: wrap; gap: 6px; align-items: center;

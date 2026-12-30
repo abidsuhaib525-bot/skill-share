@@ -23,6 +23,7 @@ require APP_ROOT . '/app/Admin.php';
 require APP_ROOT . '/app/Users.php';
 require APP_ROOT . '/app/Http.php';
 require APP_ROOT . '/app/Resolver.php';
+require APP_ROOT . '/app/ZipStream.php';
 require APP_ROOT . '/app/Downloader.php';
 
 function json_out(array $payload, int $code = 200): never

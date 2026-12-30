@@ -9,7 +9,7 @@ $action = (string)($_GET['a'] ?? $_POST['a'] ?? 'health');
 const ADMIN_ONLY = ['cookie', 'cookie_test', 'cookie_clear'];
 
 // everything that spends the owner's session needs a signed-in visitor
-const USER_REQUIRED = ['class', 'resolve', 'meta', 'play', 'sub', 'dl'];
+const USER_REQUIRED = ['class', 'resolve', 'meta', 'play', 'sub', 'dl', 'zip_check', 'dl_zip', 'dl_res'];
 
 try {
     if (in_array($action, ADMIN_ONLY, true)) {
@@ -24,6 +24,17 @@ try {
     $raw = file_get_contents('php://input') ?: '';
     $json = json_decode($raw, true);
     $in = is_array($json) ? $json : $_POST;
+
+    $loadClass = static function (string $url) use ($resolver): array {
+        $url = trim($url);
+        if ($url === '' || $resolver->classId($url) === null) {
+            throw new RuntimeException('class link samajh nahi aaya');
+        }
+        if (Store::cookieUpdatedAt() === null) {
+            throw new RuntimeException('pehle cookies save karein');
+        }
+        return Store::remember('class2:' . md5($url), 600, static fn() => $resolver->classInfo($url));
+    };
 
     switch ($action) {
         case 'health':
@@ -130,16 +141,16 @@ try {
                 fail('pehle cookies save karein', 400, 'cookies');
             }
 
-            $cacheKey = 'class:' . md5($url);
-            $info = Store::remember($cacheKey, 600, fn() => $resolver->classInfo($url));
+            $info = $loadClass($url);
 
             json_out([
-                'ok'      => true,
-                'title'   => $info['title'],
-                'cover'   => $info['cover'],
-                'count'   => count($info['lessons']),
-                'lessons' => $info['lessons'],
-                'hint'    => $info['lessons'] === []
+                'ok'        => true,
+                'title'     => $info['title'],
+                'cover'     => $info['cover'],
+                'count'     => count($info['lessons']),
+                'lessons'   => $info['lessons'],
+                'resources' => $info['resources'] ?? [],
+                'hint'      => $info['lessons'] === []
                     ? 'Lesson list nahi mili - cookies logged-in account ki hain?'
                     : '',
             ]);
@@ -243,6 +254,136 @@ try {
             }
 
             $downloader->quality($rendition, $playback['audio'], $name . ' [' . $rendition['label'] . ']');
+            exit;
+
+        case 'zip_check':
+            $url = (string)($in['url'] ?? '');
+            $mode = (string)($in['mode'] ?? 'nores');
+            $q = (string)($in['q'] ?? 'best');
+            if (!in_array($mode, ['withres', 'nores', 'res', 'lesson_res'], true)) {
+                fail('mode galat');
+            }
+            if ($q !== '' && $q !== 'best' && !ctype_digit($q)) {
+                fail('quality galat');
+            }
+            if ($q !== '' && $q !== 'best' && Downloader::ffmpegPath() === null) {
+                fail('quality options ke liye ffmpeg chahiye');
+            }
+            $info = $loadClass($url);
+            $lessons = $info['lessons'] ?? [];
+            $resources = $info['resources'] ?? [];
+            if (in_array($mode, ['withres', 'res', 'lesson_res'], true) && $resources === []) {
+                fail('is class ke koi resources nahi mile - cookies login check karein');
+            }
+            if ($mode === 'lesson_res' && (int)($in['sid'] ?? 0) <= 0) {
+                fail('lesson id missing');
+            }
+            if (!in_array($mode, ['res', 'lesson_res'], true) && $lessons === []) {
+                fail('koi lesson nahi mili');
+            }
+            json_out([
+                'ok'        => true,
+                'mode'      => $mode,
+                'lessons'   => count($lessons),
+                'resources' => count($resources),
+            ]);
+
+        case 'dl_zip':
+            $url = trim((string)($_GET['url'] ?? ''));
+            $mode = (string)($_GET['mode'] ?? 'nores');
+            $q = (string)($_GET['q'] ?? 'best');
+            if ($q === '') {
+                $q = 'best';
+            }
+            if (!in_array($mode, ['withres', 'nores'], true)) {
+                fail('mode galat');
+            }
+            if ($q !== 'best' && !ctype_digit($q)) {
+                fail('quality galat');
+            }
+            if ($q !== 'best' && Downloader::ffmpegPath() === null) {
+                fail('quality options ke liye ffmpeg chahiye');
+            }
+            $info = $loadClass($url);
+            $lessons = $info['lessons'] ?? [];
+            $resources = $info['resources'] ?? [];
+            if ($lessons === []) {
+                fail('koi lesson nahi mili');
+            }
+            if ($mode === 'withres' && $resources === []) {
+                fail('is class ke koi resources nahi mile');
+            }
+
+            $downloader = new Downloader($http);
+            $root = $downloader->safeFolder((string)$info['title']);
+            $items = [];
+            foreach ($lessons as $i => $l) {
+                $num = str_pad((string)($i + 1), 2, '0', STR_PAD_LEFT);
+                $name = $root . '/videos/' . $downloader->safeName($num . ' - ' . (string)$l['title'], 'mp4');
+                $sid = (int)$l['id'];
+                $items[] = [
+                    'name' => $name,
+                    'open' => static function () use ($resolver, $downloader, $sid, $q): array {
+                        $playback = Store::remember('stream:' . $sid, 900, static fn() => $resolver->playback($sid));
+                        if ($q === 'best') {
+                            return $downloader->openHttpStream($playback['mp4']);
+                        }
+                        $height = (int)$q;
+                        $rendition = null;
+                        foreach ($playback['qualities'] as $candidate) {
+                            if ((int)$candidate['height'] === $height) {
+                                $rendition = $candidate;
+                                break;
+                            }
+                        }
+                        if ($rendition === null) {
+                            throw new RuntimeException('quality ' . $height . 'p available nahi');
+                        }
+                        return $downloader->openFfmpegStream($rendition, $playback['audio'] ?? null);
+                    },
+                ];
+            }
+            if ($mode === 'withres') {
+                $items = array_merge($items, $downloader->resourceItems($resources, $root . '/resources'));
+            }
+            $fname = $info['title'] . ($mode === 'withres' ? ' (with resources).zip' : ' (videos).zip');
+            $downloader->zipBuild($fname, $items);
+            exit;
+
+        case 'dl_res':
+            $url = trim((string)($_GET['url'] ?? ''));
+            $sid = (int)($_GET['sid'] ?? 0);
+            $info = $loadClass($url);
+            $resources = $info['resources'] ?? [];
+            if ($resources === []) {
+                fail('is class ke koi resources nahi mile - cookies login check karein');
+            }
+
+            $downloader = new Downloader($http);
+            $root = $downloader->safeFolder((string)$info['title']);
+            $folder = $root . '/resources';
+            $fname = $info['title'] . ' - resources.zip';
+            if ($sid > 0) {
+                $lesson = null;
+                $ordinal = 1;
+                foreach (($info['lessons'] ?? []) as $i => $l) {
+                    if ((int)$l['id'] === $sid) {
+                        $lesson = $l;
+                        $ordinal = $i + 1;
+                        break;
+                    }
+                }
+                if ($lesson !== null) {
+                    $resources = $resolver->resourcesForLesson($resources, $lesson, $ordinal);
+                    $folder = $root . '/resources/' . $downloader->safeFolder((string)$lesson['title']);
+                    $fname = $info['title'] . ' - ' . $lesson['title'] . ' - resources.zip';
+                }
+            }
+            $items = $downloader->resourceItems($resources, $folder);
+            if ($items === []) {
+                fail('resources download nahi ho sake');
+            }
+            $downloader->zipBuild($fname, $items);
             exit;
 
         default:

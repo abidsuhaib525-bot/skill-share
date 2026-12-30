@@ -60,11 +60,106 @@ final class Resolver
             $lessons = $this->lessonsFromJson($html, $base);
         }
 
+        $sku = $this->classId($url);
+        $resources = $sku !== null ? $this->resources($sku) : [];
+
         return [
-            'title'   => $this->titleOf($html) ?? 'Skillshare class',
-            'cover'   => $this->coverOf($html),
-            'lessons' => $lessons,
+            'title'     => $this->titleOf($html) ?? 'Skillshare class',
+            'cover'     => $this->coverOf($html),
+            'lessons'   => $lessons,
+            'resources' => $resources,
         ];
+    }
+
+    /**
+     * Class attachments (worksheets, project files, presets) from the class
+     * GraphQL field. Empty for guests or classes without resources; failures
+     * degrade to an empty list so a class page never breaks over attachments.
+     *
+     * @return array<int,array{title:string,url:string,size:string,filename:string}>
+     */
+    public function resources(string $sku): array
+    {
+        try {
+            $query = 'query ClassResources($sku: String!) { classBySKU(sku: $sku) { resources { title url formattedFileSize } } }';
+            $res = $this->http->postJson(
+                'https://www.skillshare.com/api/graphql',
+                ['operationName' => 'ClassResources', 'query' => $query, 'variables' => ['sku' => $sku]],
+                [],
+                512 * 1024
+            );
+            if ($res['status'] !== 200) {
+                return [];
+            }
+            $data = json_decode($res['body'], true);
+            $list = $data['data']['classBySKU']['resources'] ?? null;
+            if (!is_array($list)) {
+                return [];
+            }
+            $out = [];
+            foreach ($list as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+                $url = trim((string)($item['url'] ?? ''));
+                if ($url === '') {
+                    continue;
+                }
+                $path = (string)(parse_url($url, PHP_URL_PATH) ?? '');
+                $file = rawurldecode(basename($path));
+                $out[] = [
+                    'title'    => trim((string)($item['title'] ?? '')) ?: $file ?: 'Resource',
+                    'url'      => $url,
+                    'size'     => trim((string)($item['formattedFileSize'] ?? '')),
+                    'filename' => $file,
+                ];
+            }
+            return $out;
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Resources that belong to one lesson. Skillshare stores attachments at
+     * class level, so match on lesson title or "Lesson N" markers and fall
+     * back to every class resource when the teacher did not label them.
+     *
+     * @param array<int,array<string,mixed>> $resources
+     * @param array<string,mixed>            $lesson
+     * @return array<int,array<string,mixed>>
+     */
+    public function resourcesForLesson(array $resources, array $lesson, int $ordinal): array
+    {
+        if ($resources === []) {
+            return [];
+        }
+        $title = mb_strtolower(trim((string)($lesson['title'] ?? '')), 'UTF-8');
+        $nums = array_unique(array_filter([$ordinal, (int)($lesson['rank'] ?? 0)]));
+        $matched = [];
+        foreach ($resources as $res) {
+            $resTitle = mb_strtolower((string)($res['title'] ?? ''), 'UTF-8');
+            $hit = false;
+            if (mb_strlen($title) >= 4 && str_contains($resTitle, $title)) {
+                $hit = true;
+            }
+            if (!$hit) {
+                foreach ($nums as $n) {
+                    if ($n <= 0) {
+                        continue;
+                    }
+                    if (preg_match('~\b(?:lesson|video|part|class)\s*#?\s*0*' . $n . '\b~i', $resTitle)
+                        || preg_match('~^0*' . $n . '\s*[._\-)]~i', $resTitle)) {
+                        $hit = true;
+                        break;
+                    }
+                }
+            }
+            if ($hit) {
+                $matched[] = $res;
+            }
+        }
+        return $matched !== [] ? $matched : $resources;
     }
 
     /**

@@ -125,7 +125,33 @@ final class Http
         ];
     }
 
-    private function viaPython(string $url, array $headers, int $maxBytes): array
+    /**
+     * JSON POST through the same Chrome-fingerprinted helper, so cookie auth
+     * works against Skillshare's GraphQL endpoint.
+     *
+     * @return array{status:int, headers:array<string,string>, body:string, url:string}
+     */
+    public function postJson(string $url, array $payload, array $headers = [], int $maxBytes = 2_097_152): array
+    {
+        $bodyFile = CACHE_DIR . '/pyb_' . bin2hex(random_bytes(6)) . '.json';
+        @file_put_contents($bodyFile, json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '{}');
+        try {
+            $headers = array_merge([
+                'Content-Type' => 'application/json',
+                'Accept' => 'application/json',
+                'Origin' => 'https://www.skillshare.com',
+                'Referer' => 'https://www.skillshare.com/',
+            ], $headers);
+            if ($this->backend() === 'python') {
+                return $this->viaPython($url, $headers, $maxBytes, 'POST', $bodyFile);
+            }
+            return $this->viaCurl($url, $headers, $maxBytes, 'POST', $bodyFile);
+        } finally {
+            @unlink($bodyFile);
+        }
+    }
+
+    private function viaPython(string $url, array $headers, int $maxBytes, string $method = 'GET', ?string $bodyFile = null): array
     {
         $outFile = CACHE_DIR . '/py_' . bin2hex(random_bytes(6)) . '.json';
 
@@ -138,6 +164,8 @@ final class Http
             . ' --impersonate ' . escapeshellarg($this->impersonate)
             . ' --max-bytes ' . $maxBytes
             . ' --headers ' . escapeshellarg(json_encode($headers, JSON_UNESCAPED_SLASHES) ?: '{}')
+            . ' --method ' . escapeshellarg($method)
+            . ($bodyFile !== null ? ' --data-file ' . escapeshellarg($bodyFile) : '')
             . ' --timeout ' . max(10, $this->timeout);
 
         $lines = [];
@@ -163,7 +191,7 @@ final class Http
         ];
     }
 
-    private function viaCurl(string $url, array $headers, int $maxBytes): array
+    private function viaCurl(string $url, array $headers, int $maxBytes, string $method = 'GET', ?string $bodyFile = null): array
     {
         if (!function_exists('curl_init')) {
             throw new RuntimeException('curl extension bhi nahi hai - pip install curl_cffi');
@@ -215,6 +243,11 @@ final class Http
 
         if ($this->proxy) {
             curl_setopt($ch, CURLOPT_PROXY, $this->proxy);
+        }
+
+        if ($method === 'POST') {
+            curl_setopt($ch, CURLOPT_POST, true);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $bodyFile !== null ? (string)@file_get_contents($bodyFile) : '');
         }
 
         curl_exec($ch);

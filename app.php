@@ -47,6 +47,9 @@ $user = Users::requirePage();
     transition: background .18s ease;
   }
   #modal a.btn:hover { background: #6bffb5; }
+  #modal a.btn.ghost { background: rgba(255, 255, 255, .08); color: #e7f3ec; }
+  #modal a.btn.ghost:hover { background: rgba(255, 255, 255, .17); }
+  #modal a.btn[hidden] { display: none; }
   #modal .pclose {
     background: rgba(255, 255, 255, .08); color: #a8c0b2; border: 0; border-radius: 9px;
     width: 32px; height: 32px; font-size: 13px; line-height: 1; cursor: pointer; padding: 0;
@@ -193,7 +196,7 @@ $user = Users::requirePage();
     #modal .pvol { width: 52px; }
   }
 </style>
-<link rel="stylesheet" href="/assets/app.css?v=4">
+<link rel="stylesheet" href="/assets/app.css?v=7">
 </head>
 <body class="ui">
 
@@ -260,9 +263,14 @@ $user = Users::requirePage();
         <p class="class-meta" id="classMeta"></p>
       </div>
     </div>
-    <div class="row" style="margin:0 0 14px">
+    <div class="row dl-row" style="margin:0 0 14px">
       <select id="gq" title="default quality"><option value="best">Best quality (fast)</option></select>
-      <button id="all" type="button">Download all</button>
+      <select id="allMode" title="ZIP contents">
+        <option value="withres">ZIP — with resources</option>
+        <option value="nores">ZIP — without resources</option>
+        <option value="res">Resources only (ZIP)</option>
+      </select>
+      <button id="all" type="button">Download all (ZIP)</button>
       <span class="msg" id="allMsg"></span>
       <span class="note hidden" id="noFfmpeg">quality options ke liye ffmpeg chahiye — abhi sirf best available hai</span>
     </div>
@@ -275,7 +283,8 @@ $user = Users::requirePage();
     <div class="phead">
       <span class="t" id="ptitle"></span>
       <span class="pmsg" id="pmsg"></span>
-      <a class="btn" id="pdl" href="#">Download</a>
+      <a class="btn ghost" id="pres" href="#" data-dl hidden>Resources</a>
+      <a class="btn" id="pdl" href="#" data-dl>Download</a>
       <button class="pclose" id="pclose" type="button" title="Close (Esc)">✕</button>
     </div>
 
@@ -326,6 +335,8 @@ $user = Users::requirePage();
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   let lessons = [];
+  let resources = [];
+  let currentUrl = '';
   let title = '';
   let hasFfmpeg = false;
   const metaCache = new Map();
@@ -397,6 +408,33 @@ $user = Users::requirePage();
 
   const subUrl = (l, lang, fmt) => 'api.php?a=sub&sid=' + encodeURIComponent(l.id) +
     '&lang=' + encodeURIComponent(lang) + '&fmt=' + fmt + '&n=' + encodeURIComponent(l.title);
+
+  const resUrl = (sid) => 'api.php?a=dl_res&url=' + encodeURIComponent(currentUrl) +
+    (sid ? '&sid=' + encodeURIComponent(sid) : '');
+
+  // Downloads navigate a hidden iframe: success is an attachment (stays on
+  // the app), and an error response never replaces the page or saves as a file.
+  function triggerDownload(url) {
+    let frame = document.getElementById('dlFrame');
+    if (!frame) {
+      frame = document.createElement('iframe');
+      frame.id = 'dlFrame';
+      frame.name = 'dlFrame';
+      frame.style.display = 'none';
+      frame.setAttribute('aria-hidden', 'true');
+      frame.tabIndex = -1;
+      document.body.append(frame);
+    }
+    frame.src = url + (url.includes('?') ? '&' : '?') + '_=' + Date.now();
+  }
+
+  document.addEventListener('click', (e) => {
+    const a = e.target && e.target.closest ? e.target.closest('a[data-dl]') : null;
+    if (!a) return;
+    e.preventDefault();
+    const href = a.getAttribute('href');
+    if (href && href !== '#') triggerDownload(href);
+  });
 
   /* ---------------- player ---------------- */
 
@@ -1134,6 +1172,12 @@ $user = Users::requirePage();
 
     $('#ptitle').textContent = lesson.title;
     $('#pdl').href = downloadUrl(lesson, 'best');
+    if (resources.length) {
+      $('#pres').href = resUrl(lesson.id);
+      $('#pres').hidden = false;
+    } else {
+      $('#pres').hidden = true;
+    }
     $('#pmute').innerHTML = ICON.vol;
     $('#pvol').value = String(v.volume || 1);
     $('#pcc').style.color = '';
@@ -1387,13 +1431,14 @@ $user = Users::requirePage();
         </div>
         <div class="lacts">
           <button class="play-btn" type="button">▶ Play</button>
-          <a class="btn" href="${downloadUrl(l, 'best')}" download>Download</a>
+          <a class="btn dl" href="${downloadUrl(l, 'best')}" data-dl>Download</a>
+          ${resources.length ? `<a class="btn ghost res" href="${resUrl(l.id)}" data-dl title="Is lesson ke resources (ZIP)">Resources</a>` : ''}
         </div>
         <div class="subs hidden"></div>
       </div>`;
 
     const qSel = el.querySelector('.q');
-    const dl = el.querySelector('a.btn');
+    const dl = el.querySelector('a.dl');
     const cc = el.querySelector('.cc');
     const subs = el.querySelector('.subs');
 
@@ -1474,7 +1519,7 @@ $user = Users::requirePage();
       document.querySelectorAll('#lessons .lesson').forEach((el) => {
         el.querySelector('.q').value = v;
         const idx = [...el.parentNode.children].indexOf(el);
-        el.querySelector('a.btn').href = downloadUrl(lessons[idx], v);
+        el.querySelector('a.dl').href = downloadUrl(lessons[idx], v);
       });
     };
 
@@ -1507,6 +1552,8 @@ $user = Users::requirePage();
       }
 
       lessons = d.lessons;
+      resources = Array.isArray(d.resources) ? d.resources : [];
+      currentUrl = url;
       title = d.title || 'Class';
       metaCache.clear();
 
@@ -1530,26 +1577,42 @@ $user = Users::requirePage();
   };
 
   $('#all').onclick = async () => {
-    if (!lessons.length) return;
-    $('#all').disabled = true;
+    if (!lessons.length || !currentUrl) return;
+    const mode = $('#allMode').value;
     const q = $('#gq').value;
+    const btn = $('#all');
+    btn.disabled = true;
+    setMsg($('#allMsg'), 'check kar rahe hain…', 'ok');
 
-    for (let i = 0; i < lessons.length; i++) {
-      const l = lessons[i];
-      setMsg($('#allMsg'), 'downloading ' + (i + 1) + ' / ' + lessons.length + ' — ' + l.title, 'ok');
-
-      const a = document.createElement('a');
-      a.href = downloadUrl(l, q);
-      a.setAttribute('download', '');
-      document.body.append(a);
-      a.click();
-      a.remove();
-
-      await new Promise((r) => setTimeout(r, q === 'best' ? 1500 : 6000));
+    try {
+      const res = await fetch('api.php?a=zip_check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: currentUrl, mode, q: q === 'best' ? 'best' : q }),
+      });
+      const d = await res.json();
+      if (!d.ok) {
+        setMsg($('#allMsg'), d.error || 'download start nahi hua', 'bad');
+        return;
+      }
+      let link;
+      if (mode === 'res') {
+        link = 'api.php?a=dl_res&url=' + encodeURIComponent(currentUrl);
+        setMsg($('#allMsg'), d.resources + ' resources ka ZIP ban raha hai…', 'ok');
+      } else {
+        link = 'api.php?a=dl_zip&url=' + encodeURIComponent(currentUrl) +
+          '&mode=' + encodeURIComponent(mode) + '&q=' + encodeURIComponent(q);
+        setMsg($('#allMsg'), d.lessons + ' lessons' +
+          (mode === 'withres' ? ' + ' + d.resources + ' resources' : '') +
+          ' ka ZIP ban raha hai…', 'ok');
+      }
+      triggerDownload(link);
+      setTimeout(() => setMsg($('#allMsg'), 'ZIP download shuru - browser me check karein', 'ok'), 1200);
+    } catch (e) {
+      setMsg($('#allMsg'), 'network error', 'bad');
+    } finally {
+      setTimeout(() => { btn.disabled = false; }, 2500);
     }
-
-    setMsg($('#allMsg'), 'sab ' + lessons.length + ' lessons queue ho gaye', 'ok');
-    $('#all').disabled = false;
   };
 
   wirePlayer();

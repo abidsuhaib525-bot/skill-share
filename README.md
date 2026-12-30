@@ -194,7 +194,8 @@ Details:
   8 idle hours
 - five wrong passwords from one IP pauses logins for 10 minutes
 - `api.php?a=cookie`, `cookie_test` and `cookie_clear` return **401** without a session;
-  `class`, `meta`, `play`, `sub` and `dl` stay public so the player works for visitors
+  `class`, `resolve`, `meta`, `play`, `sub`, `dl`, `zip_check`, `dl_zip` and `dl_res`
+  require a signed-in visitor account (`ssdl_user`)
 
 `router.php` is what makes `/admin` work on the PHP built-in server (`serve.ps1`
 passes it), so no `/admin/` trailing slash and no `.php` in the URL.
@@ -207,6 +208,8 @@ passes it), so no `/admin/` trailing slash and no `.php` in the URL.
 | Video, best quality (1080p) | `/downloads/default.mp4` | no |
 | Video at 1080 / 720 / 480 / 360 / 240 | HLS renditions | **yes** |
 | Subtitles (.vtt / .srt), every language Skillshare published | HLS subtitle playlists | no |
+| Class resources (attachments) | `classBySKU.resources` GraphQL | no |
+| One-click ZIP exports | streaming ZIP writer (`app/ZipStream.php`) | no |
 
 Every lesson also **plays in the page** before you download it: click a thumbnail
 and it streams from the CDN with adaptive quality (hls.js) and a Netflix-style
@@ -246,6 +249,25 @@ captions survive the switch.
 
 The pick is sticky: it survives auto-advance to the next lesson, and the Download
 button follows it. Choosing a new class resets to Auto.
+
+### Downloads & exports
+
+- **Single video** — the lesson Download button saves exactly one .mp4 (the quality
+  selector on the card / in the player decides which rendition). Downloads run
+  through a hidden frame, so a failed request shows an error message instead of
+  saving a stray `api.json`.
+- **Download all (ZIP)** — one archive for the whole class. Choose
+  *ZIP — with resources*, *ZIP — without resources*, or *Resources only (ZIP)*.
+  Videos sit under `<Class>/videos/`, attachments under `<Class>/resources/`.
+  Nothing is buffered to disk or memory: bytes are streamed straight into the ZIP
+  response; CRC32 and ZIP64 records are written per entry.
+- **Resources per lesson** — when a class has resources, each lesson card and the
+  player header get a Resources button that saves a ZIP of the attachments matched
+  to that lesson (title / "Lesson N" match, falling back to all class resources).
+- Resource URLs are resolved through Skillshare's GraphQL with the owner's cookies,
+  so resources only appear while those cookies are logged in. HTML links are saved
+  as `.url` shortcuts instead of useless HTML files. A failed source is skipped
+  and listed in `_MISSING.txt` at the archive root.
 
 Course listing, thumbnails and durations cost **one** request. Quality and subtitle
 menus resolve a lesson only when you open them, then cache for 15 minutes.
@@ -311,6 +333,9 @@ Re-save when lessons stop loading.
 | `GET api.php?a=meta&sid=<id>` | that lesson's qualities + subtitle languages |
 | `GET api.php?a=dl&sid=<id>&q=best\|1080\|720\|480\|360\|240&n=<name>` | video |
 | `GET api.php?a=sub&sid=<id>&lang=<tag>&fmt=vtt\|srt&n=<name>` | subtitles |
+| `POST api.php?a=zip_check` | `{"url","mode","q"}` → validates a ZIP export before download |
+| `GET api.php?a=dl_zip&url=<class>&mode=withres\|nores&q=best\|240..1080` | whole-class ZIP |
+| `GET api.php?a=dl_res&url=<class>[&sid=<lesson>]` | resources-only ZIP (class or matched lesson) |
 
 ## Configuration (`data/config.json`)
 
@@ -343,6 +368,8 @@ Re-save when lessons stop loading.
 | Status `guest` | cookies saved but no `skillshare_user_` | you exported cookies while logged out |
 | `fetch helper fail` | Python missing or `exec()` disabled | `pip install curl_cffi`, enable `exec` |
 | Quality download shows no size | fragmented MP4 streams without `Content-Length` | expected - the browser shows progress but not total size |
+| Resources button missing / empty | owner cookies logged out, or class has no attachments | re-save cookies via `/admin`; GraphQL `resources` is auth-gated |
+| ZIP stops early | browser cancelled or source CDN dropped | retry; failed entries are listed in `_MISSING.txt` inside the ZIP |
 
 ## Deploying
 
