@@ -59,11 +59,21 @@ $qs = $next !== '/app' ? '?next=' . urlencode($next) : '';
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/ui.css?v=5">
+<link rel="stylesheet" href="/assets/ui.css?v=6">
 <link rel="stylesheet" href="/assets/scrollfx.css?v=5">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%2307150f'/><circle cx='16' cy='16' r='7' fill='%2300ff84'/></svg>">
 </head>
 <body class="ui">
+
+<div id="splash" class="splash-auto" aria-hidden="true">
+  <div class="sp-panel mint"></div>
+  <div class="sp-panel"></div>
+  <div class="sp-inner">
+    <div class="sp-mark">C</div>
+    <div class="sp-word">Copyclass</div>
+    <div class="sp-bar"><i></i></div>
+  </div>
+</div>
 
 <div class="auth">
   <aside class="side">

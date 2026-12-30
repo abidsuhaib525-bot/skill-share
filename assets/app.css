@@ -73,6 +73,18 @@ body.ui {
   border-radius: 10px; padding: 7px 12px;
 }
 
+.fetch-load {
+  display: flex; align-items: center; gap: 14px;
+  margin-top: 14px; padding: 14px 16px;
+  background: var(--wash); border: 1px solid var(--line); border-radius: 16px;
+}
+.fetch-load-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fetch-load-t b {
+  font-family: var(--font-display); font-size: .95rem; font-weight: 700;
+  letter-spacing: -.02em; color: var(--ink);
+}
+.fetch-load-t small { font-size: .8rem; color: var(--muted); }
+
 /* ---------- controls ---------- */
 
 .app-shell input[type=text],

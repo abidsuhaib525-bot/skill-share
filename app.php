@@ -14,7 +14,7 @@ $user = Users::requirePage();
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/ui.css?v=5">
+<link rel="stylesheet" href="/assets/ui.css?v=6">
 <style>
   /* Player chrome only — stays dark inside the light app: forest ink, mint signal.
      Page chrome lives in assets/app.css. Everything is scoped to the modal so
@@ -177,6 +177,15 @@ $user = Users::requirePage();
   #modal .player:fullscreen .phead, #modal .player:-webkit-full-screen .phead, #modal .player.fakefs .phead { flex: 0 0 auto; }
   #modal .player.fakefs { position: fixed; inset: 0; z-index: 70; }
 
+  #modal .pload {
+    position: absolute; inset: 0; z-index: 4;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: rgba(4, 11, 8, .62); backdrop-filter: blur(2px);
+  }
+  #modal .pload[hidden] { display: none; }
+  #modal .pload .spinner { width: 34px; height: 34px; border-width: 3px; border-color: rgba(255, 255, 255, .16); border-top-color: #00ff84; }
+  #modal .pload-t { font-size: .82rem; font-weight: 700; letter-spacing: -.01em; color: #e7f3ec; }
+
   @media (max-width: 640px) {
     #modal { padding: 10px; }
     #modal .player { border-radius: 14px; }
@@ -184,9 +193,19 @@ $user = Users::requirePage();
     #modal .pvol { width: 52px; }
   }
 </style>
-<link rel="stylesheet" href="/assets/app.css?v=3">
+<link rel="stylesheet" href="/assets/app.css?v=4">
 </head>
 <body class="ui">
+
+<div id="splash" class="splash-auto" aria-hidden="true">
+  <div class="sp-panel mint"></div>
+  <div class="sp-panel"></div>
+  <div class="sp-inner">
+    <div class="sp-mark">C</div>
+    <div class="sp-word">Copyclass</div>
+    <div class="sp-bar"><i></i></div>
+  </div>
+</div>
 
 <header class="nav app-nav">
   <div class="inner">
@@ -227,6 +246,10 @@ $user = Users::requirePage();
       <button id="fetch" type="button">Fetch lessons</button>
       <span class="msg" id="fetchMsg"></span>
     </div>
+    <div class="fetch-load hidden" id="fetchLoad" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span class="fetch-load-t"><b>Class padhi ja rahi hai…</b><small>Units, lessons aur thumbnails aa rahe hain.</small></span>
+    </div>
   </div>
 
   <div class="card hidden" id="result">
@@ -260,6 +283,10 @@ $user = Users::requirePage();
       <video id="pvideo" playsinline preload="metadata"></video>
       <div id="psubs" class="psubs sm"></div>
       <div class="pbig" id="pbig"></div>
+      <div class="pload" id="pload" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span class="pload-t" id="ploadT">Video load ho raha hai…</span>
+      </div>
 
       <div class="ctl" id="pctl">
         <div class="pbar-wrap">
@@ -518,6 +545,19 @@ $user = Users::requirePage();
     const el = $('#pmsg');
     el.textContent = text || '';
     el.className = 'pmsg' + (bad ? ' bad' : '');
+  }
+
+  function loadShow(text) {
+    const el = $('#pload');
+    const t = $('#ploadT');
+    if (!el) return;
+    if (t && text) t.textContent = text;
+    el.hidden = false;
+  }
+
+  function loadHide() {
+    const el = $('#pload');
+    if (el) el.hidden = true;
   }
 
   /* ---- description of what this browser can actually play ---- */
@@ -868,10 +908,12 @@ $user = Users::requirePage();
 
       if (q === 'auto') {
         pmsg('auto quality');
+        loadShow('Auto quality load ho rahi hai…');
         startHls(currentData.hls, at);
         buildGearMenu();
       } else {
         pmsg(q + 'p load ho raha hai…');
+        loadShow(q + 'p load ho raha hai…');
         try {
           const manifest = await pinnedManifest(q);
           if (!manifest) throw new Error('rendition missing');
@@ -1098,6 +1140,7 @@ $user = Users::requirePage();
     pmsg('stream load ho raha hai…');
     $('#modal').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
+    loadShow('Video load ho raha hai…');
     showControls();
 
     $('#pnext').disabled = lessons.findIndex((x) => x.id === lesson.id) >= lessons.length - 1;
@@ -1137,6 +1180,7 @@ $user = Users::requirePage();
       buildCcMenu();
 
       if (currentMode === 'unsupported') {
+        loadHide();
         pmsg('is browser mein H.264 nahi — Download se file lein', true);
       } else if (currentMode === 'progressive') {
         pmsg('best quality · ' + ((d.qualities && d.qualities[0]?.label) || '1080p'));
@@ -1145,6 +1189,7 @@ $user = Users::requirePage();
       }
     } catch (err) {
       if (seq !== playSeq) return;
+      loadHide();
       pmsg(err.message || 'playback fail', true);
     }
   }
@@ -1160,6 +1205,7 @@ $user = Users::requirePage();
     closeMenus();
     $('#modal').classList.add('hidden');
     document.body.style.overflow = '';
+    loadHide();
     clearTimeout(hideTimer);
   }
 
@@ -1260,10 +1306,15 @@ $user = Users::requirePage();
       if (i >= 0 && i < lessons.length - 1) nextLesson();
     });
     v.addEventListener('error', () => {
+      loadHide();
       if (currentMode === 'progressive' || currentMode === 'native') {
         pmsg('is browser mein video codec nahi hai — Download se file lein ya Chrome/Edge mein kholein', true);
       }
     });
+    v.addEventListener('loadeddata', loadHide);
+    v.addEventListener('canplay', loadHide);
+    v.addEventListener('playing', loadHide);
+    v.addEventListener('waiting', () => loadShow('Buffer ho raha hai…'));
 
     document.addEventListener('fullscreenchange', () => {
       $('#pfs').innerHTML = document.fullscreenElement ? ICON.exit : ICON.fs;
@@ -1435,7 +1486,8 @@ $user = Users::requirePage();
     if (!url) return setMsg($('#fetchMsg'), 'class link paste karein', 'bad');
 
     $('#fetch').disabled = true;
-    setMsg($('#fetchMsg'), 'class padhi ja rahi hai…');
+    setMsg($('#fetchMsg'), '');
+    $('#fetchLoad').classList.remove('hidden');
     $('#result').classList.add('hidden');
 
     try {
@@ -1473,6 +1525,7 @@ $user = Users::requirePage();
       setMsg($('#fetchMsg'), 'network error', 'bad');
     } finally {
       $('#fetch').disabled = false;
+      $('#fetchLoad').classList.add('hidden');
     }
   };
 

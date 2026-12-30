@@ -1156,6 +1156,36 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .is-loading, .is-loading body { overflow: hidden; }
 
+/* Auto-dismissing splash for app + auth: pure CSS, never blocks input. */
+.splash-auto { animation: sp-hide .01s linear 1.95s forwards; }
+.splash-auto .sp-mark { animation: sp-mark-in .55s cubic-bezier(.34, 1.56, .64, 1) .12s both; }
+.splash-auto .sp-word { animation: sp-rise .45s cubic-bezier(.16, 1, .3, 1) .24s both; }
+.splash-auto .sp-bar i { animation: sp-bar .8s cubic-bezier(.16, 1, .3, 1) .42s both; }
+.splash-auto .sp-inner { animation: sp-content-out .34s ease 1.12s forwards; }
+.splash-auto .sp-panel:not(.mint) { animation: sp-panel-out .8s cubic-bezier(.76, 0, .24, 1) 1.04s forwards; }
+.splash-auto .sp-panel.mint { animation: sp-panel-out .8s cubic-bezier(.76, 0, .24, 1) 1.14s forwards; }
+
+@keyframes sp-mark-in { from { opacity: 0; transform: scale(.68); } to { opacity: 1; transform: none; } }
+@keyframes sp-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes sp-bar { from { width: 0; } to { width: 100%; } }
+@keyframes sp-content-out { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes sp-panel-out { to { transform: translateY(-101%); } }
+@keyframes sp-hide { to { visibility: hidden; opacity: 0; } }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner {
+  width: 26px; height: 26px; flex: 0 0 auto;
+  border-radius: 50%;
+  border: 3px solid var(--line);
+  border-top-color: var(--green-deep);
+  animation: spin .7s linear infinite;
+}
+.btn.is-busy::before {
+  content: ""; width: 15px; height: 15px; flex: 0 0 auto;
+  border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent;
+  animation: spin .7s linear infinite;
+}
+
 #scrollbar {
   position: fixed;
   top: 0;
