@@ -403,8 +403,8 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .mock-wrap { position: relative; min-width: 0; }
 
-.stage { position: relative; }
-.stage::before {
+.mock-wrap .stage { position: relative; }
+.mock-wrap .stage::before {
   content: "";
   position: absolute;
   inset: 22px -16px -16px 22px;

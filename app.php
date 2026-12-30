@@ -14,247 +14,141 @@ $user = Users::requirePage();
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/ui.css?v=4">
+<link rel="stylesheet" href="/assets/ui.css?v=5">
 <style>
-  :root {
-    --bg: #0f1115;
-    --panel: #161a21;
-    --panel2: #1b2029;
-    --line: #262c36;
-    --text: #e7ecf3;
-    --dim: #8a94a6;
-    --accent: #3ba55d;
-    --bad: #d9534f;
-    --warn: #d9a441;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; padding: 32px 20px 80px;
-    background: var(--bg); color: var(--text);
-    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
-  .wrap { max-width: 1040px; margin: 0 auto; }
-  h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: -.2px; }
-  .sub { color: var(--dim); font-size: 13.5px; margin-bottom: 24px; }
-  .card {
-    background: var(--panel); border: 1px solid var(--line);
-    border-radius: 12px; padding: 18px; margin-bottom: 16px;
-  }
-  .card h2 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--dim); }
-  textarea, input[type=text], select {
-    background: #0d1015; color: var(--text);
-    border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px;
-    font: inherit; font-size: 13.5px; outline: none;
-  }
-  input[type=text] { width: 100%; padding: 11px 12px; }
-  select { cursor: pointer; }
-  textarea:focus, input[type=text]:focus, select:focus { border-color: #3d4a5c; }
-  textarea { width: 100%; min-height: 92px; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 12.5px; resize: vertical; }
-  .row { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
-  button, a.btn {
-    background: var(--accent); color: #fff; border: 0; border-radius: 8px;
-    padding: 10px 18px; font: inherit; font-size: 14px; font-weight: 600;
-    cursor: pointer; text-decoration: none; display: inline-block;
-  }
-  button:hover, a.btn:hover { filter: brightness(1.08); }
-  button:disabled { opacity: .5; cursor: default; filter: none; }
-  button.ghost { background: #222933; color: var(--text); font-weight: 500; }
-  .pill {
-    display: inline-flex; align-items: center; gap: 6px;
-    background: #222933; border-radius: 999px; padding: 5px 12px;
-    font-size: 12.5px; color: var(--dim);
-  }
-  .pill.live { background: rgba(59,165,93,.15); color: #6ddf95; }
-  .pill.bad { background: rgba(217,83,79,.15); color: #ef8a87; }
-  .pill.warn { background: rgba(217,164,65,.15); color: #e8bf74; }
-  .msg { font-size: 13.5px; color: var(--dim); }
-  .msg.bad { color: #ef8a87; }
-  .msg.ok { color: #6ddf95; }
-  .msg.warn { color: #e8bf74; }
-  .hidden { display: none !important; }
-
-  .class-head {
-    display: flex; gap: 16px; align-items: center;
-    padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--line);
-  }
-  .class-head img {
-    width: 152px; aspect-ratio: 16/9; object-fit: cover;
-    border-radius: 9px; background: #0d1015; flex: none;
-  }
-  .class-head .info { min-width: 0; flex: 1; }
-  .class-title { font-size: 17.5px; font-weight: 650; margin: 0 0 3px; }
-  .class-meta { color: var(--dim); font-size: 13px; }
-
-  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-  .lesson {
-    background: var(--panel2); border: 1px solid var(--line); border-radius: 10px;
-    overflow: hidden; display: flex; flex-direction: column;
-  }
-  .thumb { position: relative; background: #0b0d11; cursor: pointer; }
-  .thumb img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; transition: opacity .15s; }
-  .thumb .noimg { width: 100%; aspect-ratio: 16/9; display: grid; place-items: center; color: #333c49; font-size: 22px; }
-  .thumb:hover img { opacity: .72; }
-  .thumb .play {
-    position: absolute; inset: 0; display: grid; place-items: center;
-    opacity: 0; transition: opacity .15s; pointer-events: none;
-  }
-  .thumb:hover .play { opacity: 1; }
-  .thumb .play span {
-    width: 46px; height: 46px; border-radius: 50%;
-    background: rgba(0,0,0,.62); border: 1.5px solid rgba(255,255,255,.75);
-    display: grid; place-items: center; color: #fff; font-size: 16px; padding-left: 3px;
-  }
-  .badge {
-    position: absolute; font-size: 11px; font-weight: 600; line-height: 1;
-    padding: 4px 7px; border-radius: 5px; background: rgba(0,0,0,.72); color: #dfe6ef;
-  }
-  .badge.rank { top: 8px; left: 8px; }
-  .badge.dur { bottom: 8px; right: 8px; font-variant-numeric: tabular-nums; }
-  .lbody { padding: 11px 12px 12px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
-  .lname {
-    font-size: 14px; font-weight: 550; line-height: 1.35;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  .lctr { display: flex; gap: 7px; margin-top: auto; }
-  .lctr select { flex: 1; min-width: 0; }
-  .lctr a.btn { padding: 9px 14px; font-size: 13px; white-space: nowrap; }
-  .lctr button.play-btn { padding: 9px 13px; font-size: 13px; }
-  .cc {
-    background: #222933; color: var(--dim); border: 0; border-radius: 8px;
-    padding: 9px 11px; font-size: 12px; font-weight: 700; cursor: pointer; letter-spacing: .4px;
-  }
-  .cc:hover { color: var(--text); }
-  .cc.on { background: rgba(59,165,93,.18); color: #6ddf95; }
-  .subs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--dim); }
-  .subs a {
-    text-decoration: none; color: #a9c7e8; background: #1f2735;
-    border-radius: 6px; padding: 4px 8px; font-size: 11.5px; font-weight: 600;
-  }
-  .subs a:hover { background: #263143; }
-  .subs select { padding: 3px 6px; font-size: 11px; border-radius: 5px; }
-  .note { font-size: 11.5px; color: var(--warn); }
-
-  /* ---- player: netflix-style overlay controls ---- */
-  .modal {
+  /* Player chrome only — stays dark inside the light app: forest ink, mint signal.
+     Page chrome lives in assets/app.css. Everything is scoped to the modal so
+     nothing here can leak onto the app page. */
+  #modal {
     position: fixed; inset: 0; z-index: 50;
-    background: rgba(4,6,9,.92); backdrop-filter: blur(6px);
+    background: rgba(4, 11, 8, .9); backdrop-filter: blur(6px);
     display: flex; align-items: center; justify-content: center; padding: 20px;
   }
-  .player {
-    width: min(1180px, 100%); background: #0a0c10;
-    border: 1px solid #232a34; border-radius: 14px; overflow: hidden;
-    box-shadow: 0 30px 90px rgba(0,0,0,.75);
+  #modal .player {
+    width: min(1180px, 100%); background: #07150f; color: #f3fbf6;
+    border: 1px solid rgba(255, 255, 255, .12); border-radius: 18px; overflow: hidden;
+    box-shadow: 0 44px 110px rgba(0, 0, 0, .72);
   }
-  .phead {
+  #modal .phead {
     display: flex; align-items: center; gap: 10px;
-    padding: 10px 14px; border-bottom: 1px solid var(--line);
+    padding: 12px 16px; border-bottom: 1px solid rgba(255, 255, 255, .1);
+    background: #0c1f16;
   }
-  .phead .t {
-    flex: 1; min-width: 0; font-size: 14px; font-weight: 600;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  #modal .phead .t {
+    flex: 1; min-width: 0; font-family: var(--font-display); font-size: 14.5px; font-weight: 700;
+    letter-spacing: -.01em; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .pmsg { font-size: 11.5px; color: var(--dim); white-space: nowrap; }
-  .pmsg.bad { color: #ef8a87; }
-  .phead a.btn { padding: 7px 13px; font-size: 12.5px; }
-  .pclose {
-    background: #1c222c; color: var(--dim); border: 0; border-radius: 8px;
-    width: 30px; height: 30px; font-size: 14px; line-height: 1; cursor: pointer; padding: 0;
+  #modal .pmsg { font-size: 11.5px; font-weight: 600; color: #a8c0b2; white-space: nowrap; }
+  #modal .pmsg.bad { color: #ff9d96; }
+  #modal a.btn {
+    display: inline-flex; align-items: center; height: 34px; padding: 0 15px;
+    border-radius: 999px; background: #00ff84; color: #07150f;
+    font: inherit; font-size: 12.5px; font-weight: 800; text-decoration: none;
+    transition: background .18s ease;
   }
-  .pclose:hover { color: #fff; background: #2a3341; }
+  #modal a.btn:hover { background: #6bffb5; }
+  #modal .pclose {
+    background: rgba(255, 255, 255, .08); color: #a8c0b2; border: 0; border-radius: 9px;
+    width: 32px; height: 32px; font-size: 13px; line-height: 1; cursor: pointer; padding: 0;
+    transition: background .18s ease, color .18s ease;
+  }
+  #modal .pclose:hover { color: #fff; background: rgba(255, 255, 255, .16); }
 
-  .stage { position: relative; background: #000; aspect-ratio: 16/9; }
-  .stage video { display: block; width: 100%; height: 100%; background: #000; outline: none; }
+  #modal .stage { position: relative; background: #000; aspect-ratio: 16/9; }
+  #modal .stage::before { content: none; }   /* no hero slab on the video, ever */
+  #modal .stage video { display: block; width: 100%; height: 100%; background: #000; outline: none; }
 
-  .pbig {
+  #modal .pbig {
     position: absolute; inset: 0; display: grid; place-items: center;
     pointer-events: none; opacity: 0; transition: opacity .18s;
   }
-  .pbig.show { opacity: 1; }
-  .pbig svg { width: 76px; height: 76px; fill: rgba(255,255,255,.94); filter: drop-shadow(0 6px 22px rgba(0,0,0,.7)); }
+  #modal .pbig.show { opacity: 1; }
+  #modal .pbig svg { width: 76px; height: 76px; fill: rgba(255, 255, 255, .94); filter: drop-shadow(0 6px 22px rgba(0, 0, 0, .7)); }
 
-  .ctl {
+  #modal .ctl {
     position: absolute; inset: auto 0 0 0; padding-top: 44px;
-    background: linear-gradient(to top, rgba(0,0,0,.92), rgba(0,0,0,.55) 58%, transparent);
+    background: linear-gradient(to top, rgba(4, 11, 8, .94), rgba(4, 11, 8, .55) 58%, transparent);
     opacity: 1; transition: opacity .22s;
   }
-  .ctl.hide { opacity: 0; pointer-events: none; }
+  #modal .ctl.hide { opacity: 0; pointer-events: none; }
 
-  .pbar-wrap { padding: 0 16px; }
-  .pbar { position: relative; height: 16px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
-  .pbar .track {
+  #modal .pbar-wrap { padding: 0 16px; }
+  #modal .pbar { position: relative; height: 16px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
+  #modal .pbar .track {
     position: relative; width: 100%; height: 4px; border-radius: 3px;
-    background: rgba(255,255,255,.26); transition: height .12s;
+    background: rgba(255, 255, 255, .24); transition: height .12s;
   }
-  .pbar:hover .track, .pbar.drag .track { height: 6px; }
-  .pbar .buf, .pbar .fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px; width: 0; }
-  .pbar .buf { background: rgba(255,255,255,.38); }
-  .pbar .fill { background: var(--accent); }
-  .pbar .knob {
+  #modal .pbar:hover .track, #modal .pbar.drag .track { height: 6px; }
+  #modal .pbar .buf, #modal .pbar .fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px; width: 0; }
+  #modal .pbar .buf { background: rgba(255, 255, 255, .36); }
+  #modal .pbar .fill { background: #00ff84; }
+  #modal .pbar .knob {
     position: absolute; top: 50%; left: 0; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px;
-    border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(59,165,93,.28);
+    border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(0, 255, 132, .24);
     opacity: 0; transition: opacity .12s; pointer-events: none;
   }
-  .pbar:hover .knob, .pbar.drag .knob { opacity: 1; }
+  #modal .pbar:hover .knob, #modal .pbar.drag .knob { opacity: 1; }
 
-  .prow { display: flex; align-items: center; gap: 2px; padding: 2px 10px 8px; }
-  .pbtn {
-    background: none; border: 0; color: #dde4ee; width: 36px; height: 36px;
-    border-radius: 7px; display: grid; place-items: center;
+  #modal .prow { display: flex; align-items: center; gap: 2px; padding: 2px 10px 8px; }
+  #modal .pbtn {
+    background: none; border: 0; color: #e3f0e9; width: 36px; height: 36px;
+    border-radius: 8px; display: grid; place-items: center;
     cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; padding: 0;
+    transition: background .15s ease, color .15s ease;
   }
-  .pbtn:hover { background: rgba(255,255,255,.13); color: #fff; }
-  .pbtn:disabled { opacity: .35; cursor: default; background: none; }
-  .pbtn svg { width: 21px; height: 21px; fill: currentColor; }
-  .pqual {
-    font-size: 11px; font-weight: 700; letter-spacing: .3px;
-    color: #9fb0c6; background: rgba(255,255,255,.1); border-radius: 4px;
-    padding: 3px 6px; margin: 0 4px; white-space: nowrap;
+  #modal .pbtn:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+  #modal .pbtn:disabled { opacity: .35; cursor: default; background: none; }
+  #modal .pbtn svg { width: 21px; height: 21px; fill: currentColor; }
+  #modal .pqual {
+    font-size: 11px; font-weight: 700; letter-spacing: .02em;
+    color: #a8c0b2; background: rgba(255, 255, 255, .09); border-radius: 5px;
+    padding: 3px 7px; margin: 0 4px; white-space: nowrap;
   }
-  .pqual.lock { color: #6ddf95; background: rgba(59,165,93,.16); }
-  .ptime {
-    font-size: 12.5px; color: #c3ccda; font-variant-numeric: tabular-nums;
+  #modal .pqual.lock { color: #00ff84; background: rgba(0, 255, 132, .12); }
+  #modal .ptime {
+    font-size: 12.5px; font-weight: 600; color: #c7d8ce; font-variant-numeric: tabular-nums;
     margin: 0 6px; white-space: nowrap;
   }
-  .pspacer { flex: 1; }
-  .pvolwrap { display: flex; align-items: center; gap: 4px; }
-  .pvol {
+  #modal .pspacer { flex: 1; }
+  #modal .pvolwrap { display: flex; align-items: center; gap: 4px; }
+  #modal .pvol {
     -webkit-appearance: none; appearance: none; width: 72px; height: 4px;
-    border-radius: 3px; background: rgba(255,255,255,.28); outline: none; cursor: pointer;
+    border-radius: 3px; background: rgba(255, 255, 255, .26); outline: none; cursor: pointer;
   }
-  .pvol::-webkit-slider-thumb {
+  #modal .pvol::-webkit-slider-thumb {
     -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%;
     background: #fff; cursor: pointer;
   }
-  .pvol::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
+  #modal .pvol::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
 
-  .pmenu {
+  #modal .pmenu {
     position: absolute; bottom: 52px; right: 12px; z-index: 3;
-    background: rgba(16,19,24,.98); border: 1px solid #2b3341; border-radius: 10px;
+    background: #0c1f16; border: 1px solid rgba(255, 255, 255, .14); border-radius: 12px;
     padding: 5px; min-width: 184px; max-height: 60vh; overflow-y: auto;
-    box-shadow: 0 18px 48px rgba(0,0,0,.7);
+    box-shadow: 0 20px 52px rgba(0, 0, 0, .7);
   }
-  .pmenu .mh {
-    font-size: 10.5px; text-transform: uppercase; letter-spacing: .8px;
-    color: #8a94a6; padding: 7px 9px 5px;
+  #modal .pmenu .mh {
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em;
+    color: #8fa79a; padding: 7px 9px 5px; font-weight: 800;
   }
-  .pmenu button {
+  #modal .pmenu button {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    width: 100%; background: none; border: 0; color: #e7ecf3; font: inherit;
-    font-size: 13px; padding: 8px 9px; border-radius: 6px; cursor: pointer; text-align: left;
+    width: 100%; background: none; border: 0; color: #e7f3ec; font: inherit;
+    font-size: 13px; font-weight: 600; padding: 8px 9px; border-radius: 7px; cursor: pointer; text-align: left;
   }
-  .pmenu button:hover { background: rgba(255,255,255,.1); }
-  .pmenu button.on { color: #6ddf95; font-weight: 600; }
-  .pmenu .sub { font-size: 11px; color: #8a94a6; font-weight: 400; margin-left: auto; }
-  .pmenu .mback {
+  #modal .pmenu button:hover { background: rgba(255, 255, 255, .09); }
+  #modal .pmenu button.on { color: #00ff84; font-weight: 700; }
+  #modal .pmenu .sub { font-size: 11px; color: #8fa79a; font-weight: 400; margin-left: auto; }
+  #modal .pmenu .mback {
     font-weight: 700; font-size: 13px; color: #fff;
-    border-bottom: 1px solid rgba(255,255,255,.09); border-radius: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .1); border-radius: 0;
     margin-bottom: 3px; padding-bottom: 9px;
   }
-  .pmenu .tick { color: #6ddf95; font-weight: 700; }
+  #modal .pmenu .tick { color: #00ff84; font-weight: 700; }
 
   video::cue { background: transparent; color: transparent; }   /* overlay paints cues */
 
-  /* ---- subtitle overlay: we paint cues ourselves ---- */
+  /* ---- subtitle overlay: cues painted in DOM so they scale with the stage ---- */
   #psubs {
     position: absolute; left: 6%; right: 6%; bottom: 92px; z-index: 2;
     display: flex; flex-direction: column; align-items: center; gap: 4px;
@@ -264,7 +158,7 @@ $user = Users::requirePage();
   #psubs.low { bottom: 26px; }           /* controls hidden: settle back down */
   #psubs .line {
     display: inline-block; max-width: 100%;
-    background: rgba(6,8,12,.78); color: #fff;
+    background: rgba(4, 11, 8, .8); color: #fff;
     border-radius: 5px; padding: 3px 10px;
     font: 600 17px/1.42 ui-sans-serif, system-ui, sans-serif;
     text-wrap: balance;
@@ -273,17 +167,24 @@ $user = Users::requirePage();
   #psubs.lg .line { font-size: 21px; }
 
   /* fullscreen must actually fill the screen, or cues and controls fall outside */
-  .player:fullscreen, .player:-webkit-full-screen, .player.fakefs {
+  #modal .player:fullscreen, #modal .player:-webkit-full-screen, #modal .player.fakefs {
     width: 100vw; height: 100vh; max-width: none;
     border: 0; border-radius: 0; display: flex; flex-direction: column;
   }
-  .player:fullscreen .stage, .player:-webkit-full-screen .stage, .player.fakefs .stage {
+  #modal .player:fullscreen .stage, #modal .player:-webkit-full-screen .stage, #modal .player.fakefs .stage {
     flex: 1 1 auto; aspect-ratio: auto; min-height: 0;
   }
-  .player:fullscreen .phead, .player:-webkit-full-screen .phead, .player.fakefs .phead { flex: 0 0 auto; }
-  .player.fakefs { position: fixed; inset: 0; z-index: 70; }
+  #modal .player:fullscreen .phead, #modal .player:-webkit-full-screen .phead, #modal .player.fakefs .phead { flex: 0 0 auto; }
+  #modal .player.fakefs { position: fixed; inset: 0; z-index: 70; }
+
+  @media (max-width: 640px) {
+    #modal { padding: 10px; }
+    #modal .player { border-radius: 14px; }
+    #modal .phead { padding: 10px 12px; }
+    #modal .pvol { width: 52px; }
+  }
 </style>
-<link rel="stylesheet" href="/assets/app.css?v=2">
+<link rel="stylesheet" href="/assets/app.css?v=3">
 </head>
 <body class="ui">
 
@@ -1430,9 +1331,11 @@ $user = Users::requirePage();
       <div class="lbody">
         <div class="lname" title="${esc(l.title)}">${esc(l.title)}</div>
         <div class="lctr">
-          <select class="q"><option value="best">Best</option></select>
-          <button class="cc" type="button" title="subtitles">CC</button>
-          <button class="play-btn" type="button">Play</button>
+          <select class="q" title="Quality"><option value="best">Best</option></select>
+          <button class="cc" type="button" title="Subtitles">CC</button>
+        </div>
+        <div class="lacts">
+          <button class="play-btn" type="button">▶ Play</button>
           <a class="btn" href="${downloadUrl(l, 'best')}" download>Download</a>
         </div>
         <div class="subs hidden"></div>
