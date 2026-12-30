@@ -106,7 +106,7 @@ function buildMarkup(host) {
     '<div class="g-footer-intro">',
     '<a class="g-footer-brand" href="/"><span class="g-footer-brand-icon" aria-hidden="true">C</span>Copyclass</a>',
     '<h2>Class ka link. Poora course.</h2>',
-    '<p>Paste a Skillshare link and watch or download the whole class &mdash; HD, with subtitles. No Skillshare plan needed.</p>',
+    '<p>Skillshare link paste karein &mdash; poora class HD mein dekhein ya download karein. Koi Skillshare plan nahi chahiye.</p>',
     '<a class="g-footer-cta" href="/signup">Start free ' + arrowRight + '</a>',
     '</div>',
     '<div class="g-footer-links g-material">' + group + '</div>',

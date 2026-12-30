@@ -16,10 +16,10 @@ $logged = $user !== null;
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/ui.css?v=3">
-<link rel="stylesheet" href="/assets/scrollfx.css?v=4">
+<link rel="stylesheet" href="/assets/ui.css?v=4">
+<link rel="stylesheet" href="/assets/scrollfx.css?v=5">
 <link rel="stylesheet" href="/assets/meniscus.css">
-<link rel="stylesheet" href="/assets/glassfooter.css?v=10">
+<link rel="stylesheet" href="/assets/glassfooter.css?v=11">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%2307150f'/><circle cx='16' cy='16' r='7' fill='%2300ff84'/></svg>">
 </head>
 <body class="ui">
@@ -58,9 +58,9 @@ $logged = $user !== null;
         <div class="hero-copy">
           <h1 class="display" data-split>Class ka link.<br>Poora <span class="mark">course</span>.</h1>
           <p class="lede" data-hero>
-            Skillshare ka koi bhi class — link paste karein aur poora course yahin
-            dekhein ya download karein. HD quality, subtitles, aur koi Skillshare
-            plan nahi chahiye.
+            Skillshare class ka URL paste karein — poora course yahin dekhein ya
+            download karein. 1080p, subtitles, aur Skillshare account ki koi
+            zaroorat nahi.
           </p>
           <div class="cta" data-hero>
             <a class="btn btn-primary btn-lg" href="<?= $logged ? '/app' : '/signup' ?>">
@@ -69,9 +69,9 @@ $logged = $user !== null;
             <a class="link-quiet" href="#how">Dekhein kaise chalta hai</a>
           </div>
           <ul class="hero-facts" data-hero>
-            <li><b>1 link</b><span>paste karo, baaki hum karte hain</span></li>
-            <li><b>1080p</b><span>HD stream, bina re-encode</span></li>
-            <li><b>5+ subtitles</b><span>player ke andar, on/off</span></li>
+            <li><b>1 link</b><span>paste karo, baaki hum</span></li>
+            <li><b>1080p</b><span>HD stream, no re-encode</span></li>
+            <li><b>Subtitles</b><span>player mein, on/off</span></li>
           </ul>
         </div>
 
@@ -134,7 +134,7 @@ $logged = $user !== null;
         <div><b>1080p</b><span>best quality, no re-encode</span></div>
         <div><b>5</b><span>renditions, 240p to 1080p</span></div>
         <div><b>5+</b><span>subtitle languages</span></div>
-        <div><b>0</b><span>extensions, logins, plans</span></div>
+        <div><b>0</b><span>extensions, ads, Skillshare plan</span></div>
       </div>
     </div>
   </section>
@@ -142,8 +142,8 @@ $logged = $user !== null;
   <section class="section" id="how">
     <div class="shell">
       <div class="how-head reveal">
-        <h2 class="h2">Teen step, bas.</h2>
-        <p class="lede">Pehle lesson tak pahunchne ka sabse chhota raasta.</p>
+        <h2 class="h2">Paste se playback.</h2>
+        <p class="lede">Teen kadam, aur pehla lesson screen par.</p>
       </div>
 
       <div class="steps">
@@ -151,25 +151,22 @@ $logged = $user !== null;
           <div class="num">01</div>
           <div class="step-body">
             <h3 class="h3">Link paste karein</h3>
-            <p>Koi bhi Skillshare class URL — slug ya id, dono chalte hain. Class, units, har lesson ki thumbnail aur duration ek hi request mein aa jate hain.</p>
+            <p>Class URL daalein — slug ho ya id. Class, units, har lesson ki thumbnail aur duration ek hi request mein aa jaate hain.</p>
           </div>
-          <span class="step-chip">Paste</span>
         </article>
         <article class="step reveal">
           <div class="num">02</div>
           <div class="step-body">
-            <h3 class="h3">Watch ya download</h3>
-            <p>Lesson pe click karein — player khul jata hai. Best quality seedha CDN se stream hoti hai, aur download bhi wahi file deta hai.</p>
+            <h3 class="h3">Player ya download</h3>
+            <p>Lesson kholte hi player chalu ho jata hai. Best quality seedha CDN se stream hoti hai, aur download bhi wahi file deta hai.</p>
           </div>
-          <span class="step-chip">Play</span>
         </article>
         <article class="step reveal">
           <div class="num">03</div>
           <div class="step-body">
-            <h3 class="h3">Quality aur subtitles</h3>
-            <p>Slow internet? 240p. Badi screen? 1080p. Subtitles player ke andar hi on/off — alag file download karne ki zaroorat nahi.</p>
+            <h3 class="h3">Quality aur captions</h3>
+            <p>Slow internet? 240p pin karein. Badi screen? 1080p. Subtitles player ke andar on/off — alag file ki zaroorat nahi.</p>
           </div>
-          <span class="step-chip">Tune</span>
         </article>
       </div>
     </div>
@@ -178,15 +175,15 @@ $logged = $user !== null;
   <section class="section features" id="features">
     <div class="shell">
       <div class="feat-head reveal">
-        <h2 class="h2">Jo asal mein chahiye.</h2>
-        <p class="small">Koi dashboard bloat nahi — sirf woh cheezein jo course dekhne aur rakhne mein madad karti hain.</p>
+        <h2 class="h2">Jo andar milta hai.</h2>
+        <p class="small">Koi dashboard bloat nahi — har cheez seedha course dekhne aur rakhne ke kaam ki.</p>
       </div>
 
       <div class="feats">
         <article class="feat feat-quality reveal" id="fq">
           <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h13"/></svg></div>
           <h3 class="h3">Quality, aapke haath.</h3>
-          <p>Auto ya fixed rendition. Jo pick karein, player aur download dono wahi use karte hain — ABR beech mein quality nahi badal sakta.</p>
+          <p>Auto ya fixed rendition. Jo pick karein, player aur download dono wahi use karte hain — beech mein ABR quality nahi badal sakta.</p>
           <div class="qpick" role="group" aria-label="Quality demo">
             <button type="button" class="chip" data-q="240p">240p</button>
             <button type="button" class="chip" data-q="360p">360p</button>
@@ -200,7 +197,7 @@ $logged = $user !== null;
         <article class="feat feat-subs reveal" id="fs">
           <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M7 12h3"/><path d="M8.5 10.5v3"/><path d="M15 11h.01"/><path d="M18 13h.01"/></svg></div>
           <h3 class="h3">Subtitles, andar hi andar.</h3>
-          <p>Har language jo Skillshare publish karta hai — player ke andar, off bhi. Text size chhota, normal ya bara, aur choice yaad rehti hai.</p>
+          <p>Har language jo Skillshare publish karta hai, player ke andar — off bhi. Text size chhota, normal ya bara, aur choice yaad rehti hai.</p>
           <div class="subpick" role="group" aria-label="Subtitles demo">
             <button type="button" class="chip" data-s="off">Off</button>
             <button type="button" class="chip sel" data-s="English">English</button>
@@ -212,25 +209,21 @@ $logged = $user !== null;
           <div class="subline" id="sline">CC on — English</div>
         </article>
 
-        <article class="feat reveal">
-          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></div>
+        <article class="feat feat-line reveal">
           <h3 class="h3">Link se seedha</h3>
-          <p>Class URL chipkayein — units, lessons, thumbnails, durations, sab ek request mein.</p>
+          <p>Class URL daalein — units, lessons, thumbnails aur duration ek hi request mein.</p>
         </article>
-        <article class="feat reveal">
-          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 22h8"/><path d="M12 18v4"/><path d="m10 9 5 2-5 2z"/></svg></div>
+        <article class="feat feat-line reveal">
           <h3 class="h3">In-page player</h3>
-          <p>Netflix-jaisa overlay: seek bar, 10s skip, volume, next lesson, fullscreen, keyboard shortcuts.</p>
+          <p>Seek bar, 10s skip, volume, next lesson, fullscreen aur keyboard shortcuts.</p>
         </article>
-        <article class="feat reveal">
-          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg></div>
+        <article class="feat feat-line reveal">
           <h3 class="h3">Download bhi</h3>
-          <p>Ek lesson ya poora class. Best quality bina re-encode, ya chuni hui quality par chhota file.</p>
+          <p>Ek lesson ya poora class — best quality bina re-encode, ya chuni hui quality mein chhoti file.</p>
         </article>
-        <article class="feat reveal">
-          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+        <article class="feat feat-line reveal">
           <h3 class="h3">Server-side session</h3>
-          <p>Aap kabhi Skillshare login nahi karte. Cookies server par rehti hain, visitors ko sirf link chahiye.</p>
+          <p>Aap kabhi Skillshare login nahi karte. Cookies server par rehti hain — aapko sirf link chahiye.</p>
         </article>
       </div>
     </div>
@@ -240,10 +233,10 @@ $logged = $user !== null;
     <div class="shell split">
       <div class="player-copy reveal">
         <h2 class="h2">Quality aur subtitles,<br>ek jagah.</h2>
-        <p class="lede">Gear menu ke andar alag panels — Quality, Speed, Subtitles. Koi bhi selection karein to panel khud band ho jata hai, Netflix ki tarah.</p>
+        <p class="lede">Gear menu ke andar alag panels — Quality, Speed, Subtitles. Kuch bhi select karein, panel khud band ho jata hai.</p>
 
         <ul class="checklist">
-          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><span><b>Quality pin</b><small>Auto ya fixed rendition — ABR pick chheen nahi sakta</small></span></li>
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><span><b>Quality pin</b><small>Auto ya fixed rendition — beech mein quality nahi badalti</small></span></li>
           <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><span><b>Subtitles on/off</b><small>Har published language, player ke andar</small></span></li>
           <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><span><b>Text size</b><small>Chhota, Normal, Bara — yaad bhi rehta hai</small></span></li>
           <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><span><b>Fullscreen-safe captions</b><small>Controls ke upar baithte hain, neeche nahi</small></span></li>
@@ -296,7 +289,7 @@ $logged = $user !== null;
           </details>
           <details class="reveal">
             <summary>Kya poora class ek saath download ho sakta hai?</summary>
-            <p>Haan — "Download all" chalein, sari lessons queue ho jati hain. Browser ek waqt mein kuch hi downloads maanta hai, is liye woh thoda gap se start hoti hain.</p>
+            <p>Haan — "Download all" dabayein, saare lessons queue ho jaate hain. Browser ek waqt mein kuch hi downloads allow karta hai, is liye woh chhote gap se start hote hain.</p>
           </details>
           <details class="reveal">
             <summary>Slow internet hai, kya karun?</summary>
@@ -314,10 +307,10 @@ $logged = $user !== null;
   <section class="cta-sec">
     <div class="shell">
       <div class="band reveal">
-        <h2 class="h2">Pehla link abhi try karein.</h2>
-        <p>Account banane mein 20 second. Uske baad bas paste karte rahein.</p>
+        <h2 class="h2">Pehla link abhi paste karein.</h2>
+        <p>Account 20 second mein ban jata hai. Uske baad bas link paste karte rahein.</p>
         <a class="btn btn-primary btn-lg" href="<?= $logged ? '/app' : '/signup' ?>">
-          <?= $logged ? 'Open the app' : 'Create free account' ?>
+          <?= $logged ? 'Open the app' : 'Free account banayein' ?>
         </a>
       </div>
     </div>
@@ -598,8 +591,8 @@ $logged = $user !== null;
 <script src="/assets/vendor/gsap.min.js"></script>
 <script src="/assets/vendor/ScrollTrigger.min.js"></script>
 <script src="/assets/motion.js?v=4"></script>
-<script src="/assets/scrollfx.js?v=4"></script>
-<script type="module" src="/assets/glassfooter.js?v=14"></script>
+<script src="/assets/scrollfx.js?v=5"></script>
+<script type="module" src="/assets/glassfooter.js?v=15"></script>
 
 </body>
 </html>

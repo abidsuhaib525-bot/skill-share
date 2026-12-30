@@ -26,7 +26,8 @@ One system across landing, auth, app and admin, defined at the top of `assets/ui
 - **Colour** — paper white, forest ink (`#07150f`), one electric mint signal (`#00ff84`) and a deep green for text (`#07713f`). Dark sections use the same ink as surface. Every literal lives in `:root`.
 - **Type** — Bricolage Grotesque for display and headings (tight tracking, optical size), Manrope for body and UI, a system mono for chips and code. Loaded from Google Fonts on every page.
 - **Shape** — 20/26px radii, pill buttons, flat paper. No glow orbs, no background shader on the landing page; depth comes from borders, one hard mint offset behind the hero player (`.stage::before`) and soft shadows.
-- **Landing sections** — hero + interactive player preview · ledger stats · three numbered steps · bento features (two wide interactive cards: quality pin and subtitle pick) · dark player panel · two-column FAQ · big-type CTA · liquid glass footer.
+- **Landing sections** — hero + interactive player preview · ledger stats · three numbered steps (plain green display numerals, no chips) · two wide interactive cards (quality pin, subtitle pick) · four small features as hairline editorial rows (no icon tiles) · dark player panel · two-column FAQ · big-type CTA · liquid glass footer.
+- **Auth pages** — split screen: dark ink panel with a course-list preview (thumbnail tiles, current lesson row, durations), and a paper form side with underline tabs, a show/hide password toggle, live 8-character hint on signup, inline alert with icon, and a pending button state. On phones the panel collapses and the brand + back link move into a top row.
 - **Hero player preview (`#demo`)** — a working mini player in the hero: play/pause preview with a ticking progress bar, a Quality panel (Auto · 1080p → 240p) and a Subtitles panel (Off · Roman Urdu · English · Deutsch · Español · Français). Picking an option updates the player and closes the panel, the same behaviour as the real `/app` player. Feature cards `#fq` and `#fs` repeat the quality pin and subtitle pick as chips.
 - Names of the transition version: `.tag` / `.eyebrow` tracked-caps pills are gone; the section headings carry the word-mask reveal and the copy stays short.
 
@@ -38,7 +39,7 @@ The landing page is a GSAP + CSS motion build, all of it vendored — no CDN, no
 |---|---|
 | `assets/vendor/gsap.min.js` · `ScrollTrigger.min.js` | animation runtime (3.12.5, checked in) |
 | `assets/motion.js` | splash screen, masked headline, scroll choreography, count-ups, magnetic buttons |
-| `assets/scrollfx.js` + `.css` | direction/stagger reveals, heading word masks, pointer spotlight, card lift, button shine, hero parallax |
+| `assets/scrollfx.js` + `.css` | direction/stagger reveals, heading word masks, soft pointer spotlight, card lift, hero parallax |
 | `assets/webgl.js` | optional fragment shader (not loaded by the landing page in the Green Room design; kept for reuse) |
 | `assets/pagefx.js` | short entrance for `/login` and `/app` |
 
@@ -140,9 +141,8 @@ wordmark.
 |---|---|
 | direction + stagger (`data-fx`, `--fx-d`) | `.step`, `.feat`, `.faq details`, `.stats > div`, `.checklist li`, `.menu-row` |
 | word-by-word heading masks (`.wsplit`) | every `.h2` in a section |
-| pointer spotlight (`.fx-spot`) | feature and step cards, the player panel |
-| glyph spring (`.fx-ico`) | feature icons, step numbers |
-| magnetic `.btn-primary` + shine sweep | hero CTA, header CTA |
+| soft pointer spotlight (`.fx-spot`) | feature and step cards, the player panel (tinted wash, no glow) |
+| calm icon tint (`.fx-ico`) | feature icons, step numerals |
 | scroll parallax (`.fx-par`) | the hero player mock |
 
 - Text nodes are split only, so `<span class="hl">` and `<br>` inside a heading survive the word mask.
@@ -153,7 +153,7 @@ wordmark.
 
 ```bash
 assets/scrollfx.js   # variants, word masks, pointer effects, parallax
-assets/scrollfx.css  # the same, as CSS: .rv[data-fx], .w-word, .fx-spot, .btn-primary::after
+assets/scrollfx.css  # the same, as CSS: .rv[data-fx], .w-word, .fx-spot
 ```
 
 **One fix rode along:** the old reveal fallback was "if nothing is revealed after 2.6s, reveal

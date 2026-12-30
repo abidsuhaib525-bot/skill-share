@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $pass  = (string)($_POST['password'] ?? '');
 
     if ($blocked > 0) {
-        $error = 'bohat zyada koshishein — ' . $blocked . ' second baad try karein';
+        $error = 'Bohat zyada koshishein — ' . $blocked . ' second baad try karein.';
     } elseif ($do === 'signup') {
         $mode = 'signup';
         try {
@@ -42,12 +42,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: ' . $next, true, 303);
             exit;
         }
-        $error = 'email ya password ghalat hai';
+        $error = 'Email ya password ghalat hai.';
         $blocked = Users::blockedFor();
     }
 }
 
 $signup = $mode === 'signup';
+$qs = $next !== '/app' ? '?next=' . urlencode($next) : '';
 ?>
 <!doctype html>
 <html lang="en">
@@ -58,9 +59,9 @@ $signup = $mode === 'signup';
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/ui.css?v=3">
-<link rel="stylesheet" href="/assets/scrollfx.css?v=4">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23061410'/><circle cx='16' cy='16' r='7' fill='%2300ff84'/></svg>">
+<link rel="stylesheet" href="/assets/ui.css?v=4">
+<link rel="stylesheet" href="/assets/scrollfx.css?v=5">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%2307150f'/><circle cx='16' cy='16' r='7' fill='%2300ff84'/></svg>">
 </head>
 <body class="ui">
 
@@ -68,78 +69,143 @@ $signup = $mode === 'signup';
   <aside class="side">
     <a class="brand" href="/"><span class="dot">C</span> Copyclass</a>
 
-    <div>
-      <h2>Ek link. Poora course.</h2>
-      <p>Skillshare classes HD mein dekhein, subtitles ke saath, aur apne paas rakh lein.</p>
+    <div class="side-mid">
+      <h2>Ek link.<br>Poora course.</h2>
+      <p>Skillshare class ka URL daalein — HD playback, subtitles aur download, sab ek jagah.</p>
 
-      <div class="mini">
-        <div><span>✓</span> Koi Skillshare plan nahi chahiye</div>
-        <div><span>✓</span> 1080p tak, player ke andar quality pick</div>
-        <div><span>✓</span> Har lesson ki thumbnail, duration, download</div>
+      <div class="courselist" aria-hidden="true">
+        <div class="cl-head"><span>Python for Beginners</span><em>27 lessons</em></div>
+        <div class="cl-row">
+          <span class="cl-thumb">03</span>
+          <span class="cl-t"><b>Lists &amp; tuples</b><small>6:08 · 1080p</small></span>
+          <span class="cl-state">✓</span>
+        </div>
+        <div class="cl-row is-now">
+          <span class="cl-thumb"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+          <span class="cl-t"><b>Loops</b><small>4:12 · abhi chal raha hai</small></span>
+          <span class="cl-state">▶</span>
+        </div>
+        <div class="cl-row">
+          <span class="cl-thumb">05</span>
+          <span class="cl-t"><b>Functions</b><small>5:40 · 1080p</small></span>
+          <span class="cl-state">↓</span>
+        </div>
       </div>
     </div>
 
-    <p class="tiny" style="color:var(--on-dark-muted)">Personal use · apni classes, apni marzi</p>
+    <p class="tiny">Personal use · apni classes, apni marzi</p>
   </aside>
 
   <main class="form-side">
+    <header class="form-top">
+      <a class="brand" href="/"><span class="dot">C</span> Copyclass</a>
+      <a class="back" href="/">← Wapas site par</a>
+    </header>
+
     <div class="box">
+      <nav class="tabs" aria-label="Account">
+        <a class="<?= $signup ? '' : 'on' ?>" href="/login<?= $qs ?>"<?= $signup ? '' : ' aria-current="page"' ?>>Log in</a>
+        <a class="<?= $signup ? 'on' : '' ?>" href="/signup<?= $qs ?>"<?= $signup ? ' aria-current="page"' : '' ?>>Sign up</a>
+      </nav>
 
-      <div class="tabs">
-        <a class="<?= $signup ? '' : 'on' ?>" href="/login<?= $next !== '/app' ? '?next=' . urlencode($next) : '' ?>">Log in</a>
-        <a class="<?= $signup ? 'on' : '' ?>" href="/signup<?= $next !== '/app' ? '?next=' . urlencode($next) : '' ?>">Sign up</a>
-      </div>
-
-      <h1><?= $signup ? 'Account banayein' : 'Wapas aa gaye' ?></h1>
-      <p class="sub"><?= $signup ? '20 second lagta hai. Email ke ilawa kuch nahi.' : 'Login karein aur link paste karein.' ?></p>
+      <h1><?= $signup ? 'Naya account.' : 'Wapas aa gaye.' ?></h1>
+      <p class="sub"><?= $signup ? '20 second lagta hai — bas email aur ek password.' : 'Login karein aur apna Skillshare link paste karein.' ?></p>
 
       <?php if ($error !== ''): ?>
-        <div class="alert bad"><?= htmlspecialchars($error) ?></div>
+        <div class="alert bad" role="alert"><?= htmlspecialchars($error) ?></div>
       <?php endif; ?>
 
-      <form method="post" autocomplete="on">
+      <form method="post" autocomplete="on" novalidate>
         <input type="hidden" name="do" value="<?= $signup ? 'signup' : 'login' ?>">
         <input type="hidden" name="next" value="<?= htmlspecialchars($next) ?>">
 
         <?php if ($signup): ?>
-          <label class="field">
-            <span>Naam</span>
-            <input name="name" type="text" value="<?= htmlspecialchars($name) ?>" placeholder="Aapka naam" autocomplete="name">
-          </label>
+          <div class="field">
+            <label for="name">Naam</label>
+            <input id="name" name="name" type="text" value="<?= htmlspecialchars($name) ?>" placeholder="Aapka naam" autocomplete="name" autofocus>
+          </div>
         <?php endif; ?>
 
-        <label class="field">
-          <span>Email</span>
-          <input name="email" type="email" required value="<?= htmlspecialchars($email) ?>"
-                 placeholder="aap@example.com" autocomplete="email" <?= $signup ? '' : 'autofocus' ?>>
-        </label>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" required value="<?= htmlspecialchars($email) ?>"
+                 placeholder="aap@example.com" autocomplete="email"<?= $signup ? '' : ' autofocus' ?>>
+        </div>
 
-        <label class="field">
-          <span>Password</span>
-          <input name="password" type="password" required minlength="<?= $signup ? '8' : '1' ?>"
-                 placeholder="<?= $signup ? 'kam az kam 8 characters' : '••••••••' ?>"
-                 autocomplete="<?= $signup ? 'new-password' : 'current-password' ?>">
-        </label>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="pw">
+            <input id="password" name="password" type="password" required minlength="<?= $signup ? '8' : '1' ?>"
+                   placeholder="<?= $signup ? '8+ characters' : 'Apna password' ?>"
+                   autocomplete="<?= $signup ? 'new-password' : 'current-password' ?>">
+            <button type="button" class="pw-toggle" id="pw-toggle" aria-controls="password" aria-pressed="false">Dikhao</button>
+          </div>
+        </div>
 
-        <button class="btn btn-primary btn-block btn-lg" type="submit" <?= $blocked > 0 ? 'disabled' : '' ?>>
+        <?php if ($signup): ?>
+          <p class="hint" id="pw-hint">Kam az kam 8 characters.</p>
+        <?php endif; ?>
+
+        <button class="btn btn-primary btn-block btn-lg" type="submit"
+                data-busy="<?= $signup ? 'Account ban raha hai…' : 'Login ho raha hai…' ?>" <?= $blocked > 0 ? 'disabled' : '' ?>>
           <?= $signup ? 'Account banayein' : 'Log in' ?>
         </button>
       </form>
 
       <p class="foot-note">
         <?php if ($signup): ?>
-          Pehle se account hai? <a href="/login">Log in</a>
+          Pehle se account hai? <a href="/login<?= $qs ?>">Log in karein</a>
         <?php else: ?>
-          Naya hai? <a href="/signup">Free account banayein</a>
+          Naya hai? <a href="/signup<?= $qs ?>">Free account banayein</a>
         <?php endif; ?>
-        · <a href="/">landing page</a>
       </p>
     </div>
   </main>
 </div>
 
+<script>
+(() => {
+  const pw = document.getElementById('password');
+  const tg = document.getElementById('pw-toggle');
+  if (pw && tg) {
+    tg.addEventListener('click', () => {
+      const show = pw.type === 'password';
+      pw.type = show ? 'text' : 'password';
+      tg.textContent = show ? 'Chhupao' : 'Dikhao';
+      tg.setAttribute('aria-pressed', String(show));
+      pw.focus();
+    });
+  }
+
+  const hint = document.getElementById('pw-hint');
+  if (pw && hint) {
+    const sync = () => {
+      const ok = pw.value.length >= 8;
+      hint.classList.toggle('ok', ok);
+      hint.textContent = ok ? '8+ characters — theek hai.' : 'Kam az kam 8 characters.';
+    };
+    pw.addEventListener('input', sync);
+  }
+
+  const form = document.querySelector('.auth form');
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      if (!form.checkValidity()) {
+        e.preventDefault();
+        form.reportValidity();
+        return;
+      }
+      const btn = form.querySelector('button[type=submit]');
+      if (!btn) return;
+      btn.disabled = true;
+      btn.classList.add('is-busy');
+      btn.textContent = btn.dataset.busy || '…';
+    });
+  }
+})();
+</script>
 <script src="/assets/vendor/gsap.min.js"></script>
 <script src="/assets/pagefx.js"></script>
-<script src="/assets/scrollfx.js?v=4"></script>
+<script src="/assets/scrollfx.js?v=5"></script>
 </body>
 </html>
